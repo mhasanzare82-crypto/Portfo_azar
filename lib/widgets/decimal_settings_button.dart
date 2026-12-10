@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import '../features/account_management/screens/decimal_settings_page.dart';
+import '../features/account_management/screens/app_settings_page.dart';
 
-/// Opens the one shared decimal-settings screen from every application page.
-/// The legacy constructor parameters remain to avoid breaking existing pages.
+/// Opens the application's shared settings list from any page.
 class DecimalSettingsButton extends StatelessWidget {
   final String pageKey;
   final Map<String, String> fields;
@@ -17,14 +16,12 @@ class DecimalSettingsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: 'تنظیمات اعشار',
+    tooltip: 'تنظیمات',
     icon: const Icon(Icons.settings_outlined),
     onPressed: () async {
       await Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => const DecimalSettingsPage(),
-        ),
+        MaterialPageRoute(builder: (_) => const AppSettingsPage()),
       );
       onChanged?.call();
     },
