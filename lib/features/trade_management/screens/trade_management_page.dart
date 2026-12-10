@@ -6,6 +6,7 @@ import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
 import '../services/live_prices_service.dart';
 import 'trade_details_page.dart';
+import '../repositories/trade_pnl_history_repository.dart';
 
 class TradeManagementPage extends StatefulWidget {
   const TradeManagementPage({super.key});
@@ -34,7 +35,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
   Future<void> _refreshPrices() async {
     final symbols=_open.map((t)=>t.assetSymbol.toUpperCase()).toSet();
     if(symbols.isEmpty)return;
-    try{final prices=await LivePricesService.fetch(symbols);if(mounted&&prices.isNotEmpty)setState(()=>_livePrices.addAll(prices));}catch(_){/* retain last valid quote */}
+    try{final prices=await LivePricesService.fetch(symbols);if(mounted&&prices.isNotEmpty)setState(()=>_livePrices.addAll(prices));for(final trade in _open){final price=prices[trade.assetSymbol.toUpperCase()];if(price!=null){await TradePnlHistoryRepository.instance.recordLiveSample(trade,price);}}}catch(_){/* retain last valid quote */}
   }
   double _floatingPnl()=>_open.fold(0,(sum,t){final price=_livePrices[t.assetSymbol.toUpperCase()];return sum+(price==null?0:PnlCalculator.netPnl(t,price));});
   void _message(String s,[bool error=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:error?Colors.red:null));
