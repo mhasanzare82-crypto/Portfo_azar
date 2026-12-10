@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/decimal_settings_button.dart';
 import '../models/custom_field.dart';
 import '../repositories/custom_field_repository.dart';
 import '../repositories/pre_trade_repository.dart';
@@ -53,7 +54,7 @@ class _TradeSetupPageState extends State<TradeSetupPage> with SingleTickerProvid
     }
     title.dispose();category.dispose();folder.dispose();
   }
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('تنظیمات مدیریت معاملات'),bottom:TabBar(controller:_tabs,tabs:const[Tab(text:'فیلدهای اختصاصی'),Tab(text:'چک‌لیست پیش از معامله')])),body:_loading?const Center(child:CircularProgressIndicator()):TabBarView(controller:_tabs,children:[
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('تنظیمات مدیریت معاملات'),actions:[const DecimalSettingsButton(pageKey:'trade_setup',fields:{})],bottom:TabBar(controller:_tabs,tabs:const[Tab(text:'فیلدهای اختصاصی'),Tab(text:'چک‌لیست پیش از معامله')])),body:_loading?const Center(child:CircularProgressIndicator()):TabBarView(controller:_tabs,children:[
     _fieldList(),_itemList(),
   ]));
   Widget _fieldList()=>ListView(padding:const EdgeInsets.all(12),children:[
