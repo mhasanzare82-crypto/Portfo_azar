@@ -44,7 +44,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
         entryReason:form.reason,entryMotivation:form.motivation,
         expectedScenario:form.scenario,entryTime:DateTime.now(),
         riskDistance:form.stop==null?0:(form.entry-form.stop!).abs(),
-        rewardDistance:form.target==null?0:(form.target-form.entry).abs(),
+        rewardDistance:form.target==null?0:(form.target!-form.entry).abs(),
       );
       final trade=draft.copyWith(
         riskValue:PnlCalculator.riskValue(draft),rewardValue:PnlCalculator.rewardValue(draft),
@@ -144,7 +144,10 @@ class _TradeInput {
   final double margin,leverage,entry,fee,dollarRate;final double? stop,target;
   const _TradeInput({required this.symbol,required this.timeframe,required this.setup,required this.reason,required this.motivation,required this.scenario,required this.marginMode,required this.direction,required this.type,required this.margin,required this.leverage,required this.entry,required this.fee,required this.dollarRate,this.stop,this.target});
 }
-class _TradeFormDialog extends StatefulWidget {const _TradeFormDialog();}
+class _TradeFormDialog extends StatefulWidget {
+  const _TradeFormDialog();
+  @override State<_TradeFormDialog> createState()=>_TradeFormDialogState();
+}
 class _TradeFormDialogState extends State<_TradeFormDialog> {
   final _symbol=TextEditingController(text:'GOLDUSDT'),_time=TextEditingController(text:'15m'),_margin=TextEditingController(),_lev=TextEditingController(text:'1'),_entry=TextEditingController(),_stop=TextEditingController(),_target=TextEditingController(),_fee=TextEditingController(text:'0'),_rate=TextEditingController(text:'0'),_setup=TextEditingController(),_reason=TextEditingController(),_motivation=TextEditingController(),_scenario=TextEditingController();
   TradeDirection _direction=TradeDirection.long;TradeType _type=TradeType.scalp;String _marginMode='isolated';
