@@ -21,16 +21,16 @@ class _TradeSetupPageState extends State<TradeSetupPage> with SingleTickerProvid
   void _msg(String s,[bool err=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:err?Colors.red:null));
   Future<void> _editField([CustomField? old]) async{
     final name=TextEditingController(text:old?.fieldName??''),category=TextEditingController(text:old?.category??'عمومی'),options=TextEditingController(text:old?.options.join(', ')??'');
-    var type=old?.fieldType??CustomFieldType.text,required=old?.isRequired??false;
+    var type=old?.fieldType??CustomFieldType.text,isRequired=old?.isRequired??false;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(title:Text(old==null?'فیلد اختصاصی جدید':'ویرایش فیلد'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
       TextField(controller:name,decoration:const InputDecoration(labelText:'نام فیلد')),
       TextField(controller:category,decoration:const InputDecoration(labelText:'دسته‌بندی')),
       DropdownButtonFormField<CustomFieldType>(initialValue:type,decoration:const InputDecoration(labelText:'نوع داده'),items:CustomFieldType.values.map((t)=>DropdownMenuItem(value:t,child:Text(t.name))).toList(),onChanged:(v)=>setD(()=>type=v??CustomFieldType.text)),
       if(type==CustomFieldType.dropdown)TextField(controller:options,decoration:const InputDecoration(labelText:'گزینه‌ها با کاما جدا شوند')),
-      SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('الزامی'),value:required,onChanged:(v)=>setD(()=>required=v)),
+      SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('الزامی'),value:isRequired,onChanged:(v)=>setD(()=>isRequired=v)),
     ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ذخیره'))])));
     if(ok==true&&name.text.trim().isNotEmpty){
-      try{final field=CustomField(fieldId:old?.fieldId,fieldName:name.text.trim(),fieldType:type,category:category.text.trim(),isRequired:required,isEnabled:old?.isEnabled??true,fieldOrder:old?.fieldOrder??_fields.length,options:options.text.split(',').map((x)=>x.trim()).where((x)=>x.isNotEmpty).toList(),createdAt:old?.createdAt??DateTime.now());
+      try{final field=CustomField(fieldId:old?.fieldId,fieldName:name.text.trim(),fieldType:type,category:category.text.trim(),isRequired:isRequired,isEnabled:old?.isEnabled??true,fieldOrder:old?.fieldOrder??_fields.length,options:options.text.split(',').map((x)=>x.trim()).where((x)=>x.isNotEmpty).toList(),createdAt:old?.createdAt??DateTime.now());
         if(old==null){await _custom.createField(field);}else{await _custom.updateField(field);}await _load();}
       catch(e){_msg('ذخیره فیلد ناموفق بود: $e',true);}
     }
@@ -38,16 +38,16 @@ class _TradeSetupPageState extends State<TradeSetupPage> with SingleTickerProvid
   }
   Future<void> _editItem([Map<String,dynamic>? old]) async{
     final title=TextEditingController(text:old?['item_title']?.toString()??''),category=TextEditingController(text:old?['category']?.toString()??'عمومی'),folder=TextEditingController(text:old?['folder_name']?.toString()??'');
-    var type=old?['item_type']?.toString()??'checkbox',required=(old?['is_required'] as int? ??0)==1;
+    var type=old?['item_type']?.toString()??'checkbox',isRequired=(old?['is_required'] as int? ??0)==1;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(title:Text(old==null?'مورد چک‌لیست جدید':'ویرایش مورد'),content:Column(mainAxisSize:MainAxisSize.min,children:[
       TextField(controller:title,decoration:const InputDecoration(labelText:'عنوان')),
       TextField(controller:category,decoration:const InputDecoration(labelText:'دسته‌بندی')),
       TextField(controller:folder,decoration:const InputDecoration(labelText:'پوشه (اختیاری)')),
       DropdownButtonFormField<String>(initialValue:type,decoration:const InputDecoration(labelText:'نوع پاسخ'),items:const[DropdownMenuItem(value:'checkbox',child:Text('تأیید / عدم تأیید')),DropdownMenuItem(value:'text',child:Text('متن')),DropdownMenuItem(value:'number',child:Text('عدد'))],onChanged:(v)=>setD(()=>type=v??'checkbox')),
-      SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('الزامی'),value:required,onChanged:(v)=>setD(()=>required=v)),
+      SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('الزامی'),value:isRequired,onChanged:(v)=>setD(()=>isRequired=v)),
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ذخیره'))])));
     if(ok==true&&title.text.trim().isNotEmpty){
-      try{if(old==null){await _pre.createItem(title:title.text,category:category.text,itemType:type,isRequired:required,folderName:folder.text);}
+      try{if(old==null){await _pre.createItem(title:title.text,category:category.text,itemType:type,isRequired:isRequired,folderName:folder.text);}
         else{await _pre.updateItem(itemId:old['item_id'] as int,title:title.text,category:category.text,itemType:type,isRequired:required,folderName:folder.text);}await _load();}
       catch(e){_msg('ذخیره مورد ناموفق بود: $e',true);}
     }
