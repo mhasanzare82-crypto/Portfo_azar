@@ -7,13 +7,25 @@ Future<void> main() async {
   await AppDatabase.instance.database;
   runApp(const PortfoAzarApp());
 }
+
 class PortfoAzarApp extends StatelessWidget {
   const PortfoAzarApp({super.key});
+
   @override
   Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'Portfo Azar',
-    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF246BFD)), useMaterial3: true),
-    home: const AccountManagementPage(),
-  );
+        debugShowCheckedModeBanner: false,
+        title: 'Portfo Azar',
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF246BFD),
+          ),
+          useMaterial3: true,
+        ),
+        // Persian is the app's primary language: inherit RTL throughout the UI.
+        builder: (context, child) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: const AccountManagementPage(),
+      );
 }
