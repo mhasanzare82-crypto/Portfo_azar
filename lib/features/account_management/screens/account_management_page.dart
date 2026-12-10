@@ -3,6 +3,7 @@ import '../models/asset.dart';
 import '../repositories/account_repository.dart';
 import '../repositories/asset_repository.dart';
 import 'profit_targets_page.dart';
+import 'capital_management_page.dart';
 
 class AccountManagementPage extends StatefulWidget {
   const AccountManagementPage({super.key});
@@ -95,6 +96,11 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
       }
     }
     controller.dispose();
+  }
+
+  Future<void> _openCapitalManagement() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const CapitalManagementPage()));
+    await _reload();
   }
 
   Future<void> _openProfitTargets() async {
@@ -192,6 +198,7 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
                   ),
                 ]),
                 _row('سرمایه اولیه', _money('initial_balance')),
+                Card(child: ListTile(leading: const Icon(Icons.account_balance_wallet_outlined), title: const Text('مدیریت سرمایه و سرمایه فعلی'), subtitle: const Text('مشاهده سود تحقق‌یافته، سود شناور و سرمایه فعلی با قیمت بازار'), trailing: const Icon(Icons.chevron_left), onTap: _openCapitalManagement)),
                 const SizedBox(height: 16),
                 Card(
                   child: ListTile(
