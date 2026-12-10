@@ -33,9 +33,9 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
       if (!mounted) return;
       setState(() {
         _summary = data;
-        _dailyController.text = _format(data['daily_target_percent'] ?? 0);
-        _weeklyController.text = _format(data['weekly_target_percent'] ?? 0);
-        _monthlyController.text = _format(data['monthly_target_percent'] ?? 0);
+        _dailyController.text = _format(data['daily_target_percent'] ?? 0, 'daily_target_percent');
+        _weeklyController.text = _format(data['weekly_target_percent'] ?? 0, 'weekly_target_percent');
+        _monthlyController.text = _format(data['monthly_target_percent'] ?? 0, 'monthly_target_percent');
         _loading = false;
       });
     } catch (error) {
@@ -123,7 +123,7 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('مدیریت تارگت‌های سود'), actions: [DecimalSettingsButton(pageKey: 'profit_targets', fields: const {'today_pnl': 'سود/زیان امروز', 'today_target_amount': 'مبلغ تارگت امروز', 'today_progress': 'درصد تحقق امروز', 'این هفته_pnl': 'سود/زیان این هفته', 'این هفته_target_amount': 'مبلغ تارگت این هفته', 'این هفته_progress': 'درصد تحقق این هفته', 'این ماه_pnl': 'سود/زیان این ماه', 'این ماه_target_amount': 'مبلغ تارگت این ماه', 'این ماه_progress': 'درصد تحقق این ماه'} )]),
+    appBar: AppBar(title: const Text('مدیریت تارگت‌های سود'), actions: [DecimalSettingsButton(pageKey: 'profit_targets', fields: const {'امروز_pnl': 'سود/زیان امروز', 'امروز_target_amount': 'مبلغ تارگت امروز', 'امروز_progress': 'درصد تحقق امروز', 'این هفته_pnl': 'سود/زیان این هفته', 'این هفته_target_amount': 'مبلغ تارگت این هفته', 'این هفته_progress': 'درصد تحقق این هفته', 'این ماه_pnl': 'سود/زیان این ماه', 'این ماه_target_amount': 'مبلغ تارگت این ماه', 'این ماه_progress': 'درصد تحقق این ماه', 'daily_target_percent': 'درصد تارگت روزانه', 'weekly_target_percent': 'درصد تارگت هفتگی', 'monthly_target_percent': 'درصد تارگت ماهانه'} )]),
     body: _loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.all(16), children: [
