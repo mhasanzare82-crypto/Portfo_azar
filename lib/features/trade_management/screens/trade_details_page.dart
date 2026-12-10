@@ -8,6 +8,8 @@ import '../repositories/custom_field_repository.dart';
 import '../repositories/pre_trade_repository.dart';
 import '../repositories/trade_note_repository.dart';
 import '../repositories/trade_pnl_history_repository.dart';
+import '../repositories/trade_repository.dart';
+import 'trade_edit_dialog.dart';
 
 class TradeDetailsPage extends StatefulWidget {
   final Trade trade;
@@ -30,6 +32,7 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
   final Map<int,String> _customValues={},_preValues={};
   final Map<int,TextEditingController> _customControllers={},_preControllers={};
   bool _loading=true;
+  final _tradeRepo=TradeRepository();
   @override void initState(){super.initState();_load();}
   @override void dispose(){for(final c in [..._customControllers.values,..._preControllers.values]){c.dispose();}super.dispose();}
   Future<void> _load() async {
@@ -58,6 +61,12 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
     }catch(e){if(mounted)setState(()=>_loading=false);_message('بارگذاری جزئیات ناموفق بود: $e',true);}
   }
   void _message(String s,[bool error=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:error?Colors.red:null));
+  Future<void> _editTrade() async {
+    final updated=await showDialog<Trade>(context:context,builder:(_)=>TradeEditDialog(trade:widget.trade));
+    if(updated==null)return;
+    try{await _tradeRepo.updateTrade(updated);await widget.onChanged();if(mounted)Navigator.pop(context);}
+    catch(e){_message('ویرایش معامله ناموفق بود: $e',true);}
+  }
   Future<void> _saveValues() async {
     try{
       final cv={for(final e in _customControllers.entries)e.key:e.value.text};
@@ -102,7 +111,7 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
   }
   @override Widget build(BuildContext context){
     final t=widget.trade;
-    return Scaffold(appBar:AppBar(title:Text('جزئیات ${t.assetSymbol}'),actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
+    return Scaffold(appBar:AppBar(title:Text('جزئیات ${t.assetSymbol}'),actions:[IconButton(onPressed:_editTrade,icon:const Icon(Icons.edit_outlined),tooltip:'ویرایش معامله'),IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
       body:_loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(14),children:[
         _section('مشخصات معامله',[
           _row('وضعیت',t.tradeStatus==TradeStatus.open?'باز':'بسته'),
