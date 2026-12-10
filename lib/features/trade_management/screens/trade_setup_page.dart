@@ -15,7 +15,7 @@ class _TradeSetupPageState extends State<TradeSetupPage> with SingleTickerProvid
   @override void dispose(){_tabs.dispose();super.dispose();}
   Future<void> _load() async{
     setState(()=>_loading=true);
-    try{final r=await Future.wait([_custom.getAllFields(),_pre.getAllItems()]);if(!mounted)return;setState(()=>{_fields=r[0] as List<CustomField>,_items=r[1] as List<Map<String,dynamic>>,_loading=false});}
+    try{final r=await Future.wait([_custom.getAllFields(),_pre.getAllItems()]);if(!mounted)return;setState(() { _fields=r[0] as List<CustomField>; _items=r[1] as List<Map<String,dynamic>>; _loading=false; });}
     catch(e){if(mounted)setState(()=>_loading=false);_msg('بارگذاری تنظیمات ناموفق بود: $e',true);}
   }
   void _msg(String s,[bool err=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:err?Colors.red:null));
