@@ -18,12 +18,12 @@ class DecimalSettingsStore {
     );
     for (final row in rows) {
       _values[_key(page, row['field_key'] as String)] =
-          (row['decimal_places'] as int).clamp(0, 5);
+          (row['decimal_places'] as int).clamp(0, 5).toInt();
     }
   }
 
   int decimals(String page, String field, {int fallback = 2}) =>
-      _values[_key(page, field)] ?? fallback.clamp(0, 5);
+      _values[_key(page, field)] ?? fallback.clamp(0, 5).toInt();
 
   String format(String page, String field, num? value, {int fallback = 2}) {
     if (value == null) return '—';
@@ -31,7 +31,7 @@ class DecimalSettingsStore {
   }
 
   Future<void> setDecimals(String page, String field, int places) async {
-    final safe = places.clamp(0, 5);
+    final safe = places.clamp(0, 5).toInt();
     final db = await AppDatabase.instance.database;
     await db.insert(
       'decimal_display_settings',
