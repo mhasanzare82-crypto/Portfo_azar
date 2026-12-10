@@ -31,7 +31,7 @@ class CapitalManagementRepository {
           final price = double.tryParse(raw?.toString() ?? '');
           if (price != null && price.isFinite && price > 0) prices[symbol] = price;
         }
-        _lastValidPrices = prices;
+        _lastValidPrices = {..._lastValidPrices, ...prices};
         priceFresh = prices.length == symbols.length;
       } catch (_) {
         priceFresh = false;
