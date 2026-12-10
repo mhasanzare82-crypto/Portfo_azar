@@ -11,7 +11,7 @@ class AppDatabase {
     final root = await getDatabasesPath();
     _db = await openDatabase(
       p.join(root, 'portfo_azar.db'),
-      version: 5,
+      version: 6,
       onConfigure: (db) async { await db.execute('PRAGMA foreign_keys = ON'); },
       onCreate: (db, version) async {
         await db.execute(
@@ -22,6 +22,7 @@ class AppDatabase {
         );
         await _createTradesSchema(db);
         await _createDecimalSettingsTable(db);
+        await _createAppPreferencesTable(db);
         await db.insert('assets', {
           'asset_symbol': 'GOLDUSDT',
           'asset_name': 'Gold USDT',
@@ -44,9 +45,21 @@ class AppDatabase {
         if (oldVersion < 5) {
           await _createDecimalSettingsTable(db);
         }
+        if (oldVersion < 6) {
+          await _createAppPreferencesTable(db);
+        }
       },
     );
     return _db!;
+  }
+
+  Future<void> _createAppPreferencesTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_preferences (
+        preference_key TEXT PRIMARY KEY,
+        preference_value TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> _createDecimalSettingsTable(DatabaseExecutor db) async {
