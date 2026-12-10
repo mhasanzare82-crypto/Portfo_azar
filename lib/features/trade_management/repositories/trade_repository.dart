@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 import '../models/trade.dart';
+import 'trade_pnl_history_repository.dart';
 import '../../../database/app_database.dart';
 
 class TradeRepository {
@@ -11,8 +12,8 @@ class TradeRepository {
     await db.transaction((tx) async {
       await tx.insert('trades',trade.toMap(),conflictAlgorithm: ConflictAlgorithm.abort);
       await _saveImages(tx,trade);
-      await _recordSample(tx,trade,trade.entryPrice ?? 0,trade.entryTime);
     });
+    if(trade.tradeStatus==TradeStatus.open){await TradePnlHistoryRepository.instance.ensureEntrySample(trade);}
   }
 
   Future<void> updateTrade(Trade trade) async {
@@ -22,10 +23,9 @@ class TradeRepository {
       if(count==0) throw StateError('معامله پیدا نشد.');
       await tx.delete('trade_images',where:'trade_id = ?',whereArgs:[trade.tradeId]);
       await _saveImages(tx,trade);
-      if(trade.tradeStatus==TradeStatus.closed && trade.exitPrice!=null) {
-        await _recordSample(tx,trade,trade.exitPrice!,trade.exitTime ?? DateTime.now());
-      }
     });
+    if(trade.tradeStatus==TradeStatus.closed){await TradePnlHistoryRepository.instance.recordFinalSample(trade);}
+    else{await TradePnlHistoryRepository.instance.ensureEntrySample(trade);}
   }
 
   Future<void> closeTrade({
@@ -93,13 +93,6 @@ class TradeRepository {
   Future<List<String>> _getImages(DatabaseExecutor db,String id) async {
     final rows=await db.query('trade_images',columns:['image_path'],where:'trade_id = ?',whereArgs:[id],orderBy:'id ASC');
     return rows.map((r)=>r['image_path'].toString()).toList();
-  }
-  Future<void> _recordSample(DatabaseExecutor db,Trade trade,double price,DateTime at) async {
-    if(price<=0)return;
-    await db.insert('trade_pnl_history',{
-      'trade_id':trade.tradeId,'recorded_at':at.toUtc().toIso8601String(),
-      'market_price':price,'pnl_usdt':trade.finalPnl,'roi_percent':trade.finalRoiPercent,
-    });
   }
   Future<List<Map<String,dynamic>>> getPnlHistory(String tradeId) async {
     final db=await _database.database;
