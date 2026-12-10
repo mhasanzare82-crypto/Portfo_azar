@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/account-management-integrated
+      - feature/trade-management-complete
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
@@ -50,7 +51,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Portfo-azar-account-management-integrated-release-apk
+          name: Portfo-azar-trade-management-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
