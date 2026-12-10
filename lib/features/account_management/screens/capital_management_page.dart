@@ -40,12 +40,6 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
   double _value(String key) => (_summary[key] as num?)?.toDouble() ?? 0;
   String _money(double value, String field) =>
       r'$' + DecimalSettingsStore.instance.format('capital_management', field, value);
-  Color _pnlColor(double value) => value > 0
-      ? Colors.green
-      : value < 0
-          ? Colors.red
-          : Theme.of(context).colorScheme.onSurface;
-
   Widget _metric(String label, String field, double value,
           {bool pnl = false, bool emphasis = false}) =>
       Card(
