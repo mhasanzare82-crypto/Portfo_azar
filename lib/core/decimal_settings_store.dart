@@ -13,6 +13,8 @@ class DecimalSettingsStore {
   static const String _globalPage = '__global__';
   final Map<String, int> _values = {};
   bool _loaded = false;
+  bool _persianDigits = false;
+  bool _thousandsSeparator = false;
   Future<void>? _loading;
 
   static const Map<String, String> _aliases = {
@@ -94,6 +96,13 @@ class DecimalSettingsStore {
         _values[field] = value;
       }
     }
+    final preferences = await db.query('app_preferences');
+    for (final preference in preferences) {
+      final key = preference['preference_key'] as String;
+      final value = preference['preference_value'] == 'true';
+      if (key == 'persian_digits') _persianDigits = value;
+      if (key == 'thousands_separator') _thousandsSeparator = value;
+    }
     _loaded = true;
   }
 
@@ -102,7 +111,41 @@ class DecimalSettingsStore {
 
   String format(String page, String field, num? value, {int fallback = 2}) {
     if (value == null) return '—';
-    return value.toStringAsFixed(decimals(page, field, fallback: fallback));
+    var result = value.toStringAsFixed(decimals(page, field, fallback: fallback));
+    if (_thousandsSeparator) {
+      final parts = result.split('.');
+      final integer = parts.first;
+      final sign = integer.startsWith('-') ? '-' : '';
+      final digits = sign.isNotEmpty ? integer.substring(1) : integer;
+      final grouped = digits.replaceAllMapped(RegExp(r'\\B(?=(\\d{3})+(?!\\d))'), (match) => ',');
+      result = sign + grouped + (parts.length > 1 ? '.${parts[1]}' : '');
+    }
+    if (_persianDigits) {
+      const latin = '0123456789';
+      const persian = '۰۱۲۳۴۵۶۷۸۹';
+      result = result.split('').map((character) {
+        final index = latin.indexOf(character);
+        return index < 0 ? character : persian[index];
+      }).join();
+    }
+    return result;
+  }
+
+  bool get persianDigits => _persianDigits;
+  bool get thousandsSeparator => _thousandsSeparator;
+
+  Future<void> setPersianDigits(bool enabled) async {
+    await loadPage(_globalPage);
+    final db = await AppDatabase.instance.database;
+    await db.insert('app_preferences', {'preference_key': 'persian_digits', 'preference_value': enabled.toString()}, conflictAlgorithm: ConflictAlgorithm.replace);
+    _persianDigits = enabled;
+  }
+
+  Future<void> setThousandsSeparator(bool enabled) async {
+    await loadPage(_globalPage);
+    final db = await AppDatabase.instance.database;
+    await db.insert('app_preferences', {'preference_key': 'thousands_separator', 'preference_value': enabled.toString()}, conflictAlgorithm: ConflictAlgorithm.replace);
+    _thousandsSeparator = enabled;
   }
 
   /// Saves precision globally; [page] is ignored for compatibility.
