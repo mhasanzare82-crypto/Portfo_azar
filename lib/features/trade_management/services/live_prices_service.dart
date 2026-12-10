@@ -16,7 +16,9 @@ class LivePricesService {
       final original = raw.trim().toUpperCase();
       if (original.isEmpty) continue;
       final normalized = _normalizeSymbol(original);
-      if (normalized.isNotEmpty) requested.putIfAbsent(normalized, () => original);
+      if (normalized.isNotEmpty) {
+        requested.putIfAbsent(normalized, () => original);
+      }
     }
     if (requested.isEmpty) return <String, double>{};
 
@@ -28,12 +30,14 @@ class LivePricesService {
           ? start + _maxSymbolsPerRequest
           : entries.length;
       final batch = entries.sublist(start, end);
+      final timestampNs = DateTime.now().microsecondsSinceEpoch * 1000;
       final response = await http
           .post(
             Uri.parse(_endpoint),
-            headers: const {
+            headers: {
               'Accept': 'application/json',
               'Content-Type': 'application/json',
+              'ex-timestamp': timestampNs.toString(),
             },
             body: jsonEncode({
               'category': 'linear',
@@ -58,9 +62,7 @@ class LivePricesService {
       }
 
       final data = decoded['data'];
-      final rows = data is Map
-          ? data['list']
-          : data;
+      final rows = data is Map ? data['list'] : data;
       if (rows is! List) {
         throw const FormatException('LBank ticker list is missing');
       }
