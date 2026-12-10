@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   push:
     branches:
-      - feature/account-management-profit-targets
+      - feature/account-management-integrated
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
@@ -50,7 +50,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Portfo-azar-profit-targets-release-apk
+          name: Portfo-azar-account-management-integrated-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
