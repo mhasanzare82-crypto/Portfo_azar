@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/decimal_settings_store.dart';
 import '../../../widgets/decimal_settings_button.dart';
 import '../repositories/profit_targets_repository.dart';
+import '../../../widgets/signed_number_style.dart';
 
 class ProfitTargetsPage extends StatefulWidget {
   const ProfitTargetsPage({super.key});
@@ -118,7 +119,7 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
     final pnl = _summary[pnlKey] ?? 0;
     final amount = _summary[amountKey] ?? 0;
     final progress = _summary[progressKey] ?? 0;
-    final color = pnl > 0 ? Colors.green : (pnl < 0 ? Colors.red : null);
+    final color = signedNumberColor(context, pnl);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -128,8 +129,8 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
             Text(title, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             _valueRow('سود/زیان تحقق‌یافته', _money(pnl, '${prefix}_pnl'), color),
-            _valueRow('مبلغ تارگت', _money(amount, '${prefix}_target_amount'), null),
-            _valueRow('میزان تحقق', '${_format(progress, '${prefix}_progress')}%', progress >= 100 ? Colors.green : null),
+            _valueRow('مبلغ تارگت', _money(amount, '${prefix}_target_amount'), signedNumberColor(context, amount)),
+            _valueRow('میزان تحقق', '${_format(progress, '${prefix}_progress')}%', signedNumberColor(context, progress)),
             const SizedBox(height: 8),
             LinearProgressIndicator(value: (progress / 100).clamp(0.0, 1.0).toDouble(), minHeight: 9),
             if (amount <= 0)
