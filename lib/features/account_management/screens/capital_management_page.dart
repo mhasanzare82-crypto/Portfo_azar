@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/decimal_settings_store.dart';
 import '../../../widgets/decimal_settings_button.dart';
 import '../repositories/capital_management_repository.dart';
+import '../../../widgets/signed_number_style.dart';
 
 class CapitalManagementPage extends StatefulWidget {
   const CapitalManagementPage({super.key});
@@ -56,7 +57,7 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
             style: TextStyle(
               fontWeight: emphasis ? FontWeight.bold : FontWeight.w600,
               fontSize: emphasis ? 19 : 15,
-              color: pnl ? _pnlColor(value) : null,
+              color: signedNumberColor(context, value),
             ),
           ),
         ),
