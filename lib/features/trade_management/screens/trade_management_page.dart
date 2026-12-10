@@ -132,7 +132,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
       trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(isOpen?'باز':'بسته',style:TextStyle(color:isOpen?Colors.blue:Colors.grey)),
         if(isOpen&&livePrice!=null)Text('${DecimalSettingsStore.instance.format('trade_management','trade_pnl',pnl)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
-        if(!isOpen)Text('${pnl.toStringAsFixed(2)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
+        if(!isOpen)Text('${DecimalSettingsStore.instance.format('trade_management','trade_pnl',pnl)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
       ]),
       onTap:()=>_showDetails(t),
       onLongPress:()=>_deleteTrade(t),
