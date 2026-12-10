@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../models/trade.dart';
 import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
+import '../../../widgets/signed_number_style.dart';
 import '../services/live_prices_service.dart';
 import 'trade_details_page.dart';
 import 'trade_setup_page.dart';
@@ -115,13 +116,13 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     _metric('معاملات باز',_open.length.toString(),Icons.lock_open),
     _metric('معاملات بسته',_closed.length.toString(),Icons.lock),
     _metric('سرمایه درگیر معاملات باز','${DecimalSettingsStore.instance.format('trade_management','open_margin',_sumMargin(_open))} USD',Icons.account_balance_wallet_outlined),
-    _metric('سود و زیان تحقق‌یافته','${DecimalSettingsStore.instance.format('trade_management','realized_pnl',_sumPnl(_closed))} USD',Icons.show_chart),
-    _metric('سود و زیان شناور','${DecimalSettingsStore.instance.format('trade_management','floating_pnl',_floatingPnl())} USD',Icons.monitor_heart_outlined),
+    _metric('سود و زیان تحقق‌یافته','${DecimalSettingsStore.instance.format('trade_management','realized_pnl',_sumPnl(_closed))} USD',Icons.show_chart,signedValue:_sumPnl(_closed)),
+    _metric('سود و زیان شناور','${DecimalSettingsStore.instance.format('trade_management','floating_pnl',_floatingPnl())} USD',Icons.monitor_heart_outlined,signedValue:_floatingPnl()),
     Card(child:ListTile(leading:const Icon(Icons.tune),title:const Text('تنظیمات معامله'),subtitle:const Text('مدیریت فیلدهای اختصاصی و چک‌لیست پیش از معامله'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TradeSetupPage())))),
     const SizedBox(height:12),const Text('آخرین معاملات',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     ...[..._open,..._closed].take(5).map((t)=>_tradeCard(t,isOpen:t.tradeStatus==TradeStatus.open)),
   ]));
-  Widget _metric(String label,String value,IconData icon)=>Card(child:ListTile(leading:Icon(icon),title:Text(label),trailing:Text(value,style:const TextStyle(fontWeight:FontWeight.bold))));
+  Widget _metric(String label,String value,IconData icon,{num? signedValue})=>Card(child:ListTile(leading:Icon(icon),title:Text(label),trailing:Text(value,style:TextStyle(fontWeight:FontWeight.bold,color:signedValue==null?null:signedNumberColor(context,signedValue)))));
   Widget _tradeList(List<Trade> trades,{required bool isOpen})=>RefreshIndicator(onRefresh:_load,child:trades.isEmpty?ListView(children:[Padding(padding:const EdgeInsets.all(48),child:Center(child:Text(isOpen?'معامله بازی ثبت نشده است.':'تاریخچه معامله‌ای خالی است.')))]):ListView(padding:const EdgeInsets.all(12),children:trades.map((t)=>_tradeCard(t,isOpen:isOpen)).toList()));
   Widget _tradeCard(Trade t,{required bool isOpen}) {
     final livePrice=_livePrices[t.assetSymbol.toUpperCase()];
@@ -131,7 +132,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
       subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${DecimalSettingsStore.instance.format('trade_management','trade_margin',t.marginAmount)} USD مارجین • ${DecimalSettingsStore.instance.format('trade_management','trade_leverage',t.leverageValue)}x • ${DecimalSettingsStore.instance.format('trade_management','trade_entry',t.entryPrice)}'),
       trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(isOpen?'باز':'بسته',style:TextStyle(color:isOpen?Colors.blue:Colors.grey)),
-        if(isOpen&&livePrice!=null)Text('${DecimalSettingsStore.instance.format('trade_management','trade_pnl',pnl)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
+        if(isOpen&&livePrice!=null)Text('${DecimalSettingsStore.instance.format('trade_management','trade_pnl',pnl)} USD',style:TextStyle(color:signedNumberColor(context,pnl),fontWeight:FontWeight.bold)),
         if(!isOpen)Text('${DecimalSettingsStore.instance.format('trade_management','trade_pnl',pnl)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
       ]),
       onTap:()=>_showDetails(t),
