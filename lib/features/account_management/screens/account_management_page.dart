@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/asset.dart';
 import '../repositories/account_repository.dart';
 import '../repositories/asset_repository.dart';
+import 'profit_loss_page.dart';
 
 class AccountManagementPage extends StatefulWidget {
   const AccountManagementPage({super.key});
@@ -60,6 +61,12 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
     if(asset.assetId==null)return;
     try{await _assetRepo.deleteAsset(asset.assetId!);await _reload();}catch(e){_message(e.toString(),true);}
   }
+  void _openProfitLoss() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ProfitLossPage()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar:AppBar(title:const Text('مدیریت حساب')),
@@ -69,6 +76,16 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
       _row('تارگت روزانه',_money('daily_target_amount')),
       _row('تارگت هفتگی',_money('weekly_target_amount')),
       _row('تارگت ماهانه',_money('monthly_target_amount')),
+      const SizedBox(height:20),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.analytics_outlined),
+          title: const Text('مدیریت سود و زیان'),
+          subtitle: const Text('گزارش روزانه، هفتگی، ماهانه و کل حساب'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _openProfitLoss,
+        ),
+      ),
       const SizedBox(height:20),
       Row(children:[Expanded(child:Text('دارایی‌ها',style:Theme.of(context).textTheme.titleLarge)),IconButton(onPressed:_addAsset,icon:const Icon(Icons.add))]),
       if(_assets.isEmpty) const ListTile(title:Text('دارایی‌ای ثبت نشده است.')),
