@@ -104,7 +104,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
       Tab(text:'نمای کلی',icon:Icon(Icons.dashboard_outlined)),
       Tab(text:'معاملات باز',icon:Icon(Icons.trending_up)),
       Tab(text:'تاریخچه',icon:Icon(Icons.history)),
-    ]),actions:[DecimalSettingsButton(pageKey:'trade_management',fields:const {'open_margin':'سرمایه درگیر معاملات باز','realized_pnl':'سود و زیان تحقق‌یافته','floating_pnl':'سود و زیان شناور','trade_margin':'مارجین معامله','trade_entry':'قیمت ورود','trade_pnl':'سود و زیان معامله'},onChanged:()=>setState((){})),IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
+    ]),actions:[DecimalSettingsButton(pageKey:'trade_management',fields:const {'open_margin':'سرمایه درگیر معاملات باز','realized_pnl':'سود و زیان تحقق‌یافته','floating_pnl':'سود و زیان شناور','trade_margin':'مارجین معامله','trade_leverage':'اهرم معامله','trade_entry':'قیمت ورود','trade_pnl':'سود و زیان معامله'},onChanged:()=>setState((){})),IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
     floatingActionButton:FloatingActionButton.extended(onPressed:_createTrade,icon:const Icon(Icons.add),label:const Text('ثبت معامله')),
     body:_loading?const Center(child:CircularProgressIndicator()):TabBarView(controller:_tabs,children:[
       _overview(),_tradeList(_open,isOpen:true),_tradeList(_closed,isOpen:false),
@@ -128,7 +128,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     final pnl=isOpen?(livePrice==null?0.0:PnlCalculator.netPnl(t,livePrice)):t.finalPnl;
     return Card(child:ListTile(
       title:Text(t.assetSymbol,style:const TextStyle(fontWeight:FontWeight.bold)),
-      subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${DecimalSettingsStore.instance.format('trade_management','trade_margin',t.marginAmount)} USD مارجین • ${t.leverageValue}x • ${DecimalSettingsStore.instance.format('trade_management','trade_entry',t.entryPrice)}'),
+      subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${DecimalSettingsStore.instance.format('trade_management','trade_margin',t.marginAmount)} USD مارجین • ${DecimalSettingsStore.instance.format('trade_management','trade_leverage',t.leverageValue)}x • ${DecimalSettingsStore.instance.format('trade_management','trade_entry',t.entryPrice)}'),
       trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(isOpen?'باز':'بسته',style:TextStyle(color:isOpen?Colors.blue:Colors.grey)),
         if(isOpen&&livePrice!=null)Text('${DecimalSettingsStore.instance.format('trade_management','trade_pnl',pnl)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
