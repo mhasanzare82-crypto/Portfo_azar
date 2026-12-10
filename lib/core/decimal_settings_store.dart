@@ -117,7 +117,7 @@ class DecimalSettingsStore {
       final integer = parts.first;
       final sign = integer.startsWith('-') ? '-' : '';
       final digits = sign.isNotEmpty ? integer.substring(1) : integer;
-      final grouped = digits.replaceAllMapped(RegExp(r'\\B(?=(\\d{3})+(?!\\d))'), (match) => ',');
+      final grouped = digits.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => ',');
       result = sign + grouped + (parts.length > 1 ? '.${parts[1]}' : '');
     }
     if (_persianDigits) {
