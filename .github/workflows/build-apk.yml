@@ -5,6 +5,7 @@ on:
     branches:
       - feature/account-management-integrated
       - feature/trade-management-complete
+      - feature/per-field-decimal-settings
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
