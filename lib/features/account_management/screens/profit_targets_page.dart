@@ -172,7 +172,7 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
             'month_target_amount': 'مبلغ تارگت این ماه',
             'month_progress': 'درصد تحقق این ماه',
           },
-          onChanged: _load,
+          onChanged: () => setState(() {}),
         ),
       ],
     ),
