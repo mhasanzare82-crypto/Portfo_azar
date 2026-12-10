@@ -55,7 +55,7 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
     ));
   }
 
-  String _money(String key) => '\
+  String _money(String key) => r'
 
   Future<void> _editSettings() async {
     final controller = TextEditingController(
@@ -182,7 +182,7 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('مدیریت حساب'), actions: [DecimalSettingsButton(pageKey: 'account_management', fields: const {'initial_balance': 'سرمایه اولیه'}) ,]),
+    appBar: AppBar(title: const Text('مدیریت حساب'), actions: [DecimalSettingsButton(pageKey: 'account_management', fields: const {'initial_balance': 'سرمایه اولیه'}, onChanged: () => setState(() {}))]),
     body: _loading
         ? const Center(child: CircularProgressIndicator())
         : RefreshIndicator(
