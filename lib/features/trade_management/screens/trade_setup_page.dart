@@ -57,11 +57,11 @@ class _TradeSetupPageState extends State<TradeSetupPage> with SingleTickerProvid
     _fieldList(),_itemList(),
   ]));
   Widget _fieldList()=>ListView(padding:const EdgeInsets.all(12),children:[
-    Align(alignment:Alignment.centerLeft,child:FilledButton.icon(onPressed:()=>_editField(),icon:const Icon(Icons.add),label:const Text('افزودن فیلد'))),
+    Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:()=>_editField(),icon:const Icon(Icons.add),label:const Text('افزودن فیلد'))),
     ..._fields.map((f)=>Card(child:ListTile(title:Text(f.fieldName),subtitle:Text('${f.category} • ${f.typeName}${f.isRequired?' • الزامی':''}'),leading:Icon(f.isEnabled?Icons.check_circle_outline:Icons.pause_circle_outline),onTap:()=>_editField(f),trailing:PopupMenuButton<String>(onSelected:(v)async{if(f.fieldId==null)return;if(v=='toggle')await _custom.setFieldEnabled(f.fieldId!,!f.isEnabled);if(v=='delete')await _custom.deleteField(f.fieldId!);await _load();},itemBuilder:(_)=>[PopupMenuItem(value:'toggle',child:Text(f.isEnabled?'غیرفعال کردن':'فعال کردن')),const PopupMenuItem(value:'delete',child:Text('بایگانی'))])))),
   ]);
   Widget _itemList()=>ListView(padding:const EdgeInsets.all(12),children:[
-    Align(alignment:Alignment.centerLeft,child:FilledButton.icon(onPressed:()=>_editItem(),icon:const Icon(Icons.add),label:const Text('افزودن مورد چک‌لیست'))),
+    Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:()=>_editItem(),icon:const Icon(Icons.add),label:const Text('افزودن مورد چک‌لیست'))),
     ..._items.map((item)=>Card(child:ListTile(title:Text(item['item_title'].toString()),subtitle:Text('${item['category']} • ${item['item_type']}'),leading:Icon((item['is_enabled'] as int? ??1)==1?Icons.check_circle_outline:Icons.pause_circle_outline),onTap:()=>_editItem(item),trailing:PopupMenuButton<String>(onSelected:(v)async{final id=item['item_id'] as int;if(v=='toggle')await _pre.setEnabled(id,(item['is_enabled'] as int? ??1)==0);if(v=='up')await _pre.moveItemUp(id);if(v=='down')await _pre.moveItemDown(id);if(v=='delete')await _pre.deleteItem(id);await _load();},itemBuilder:(_)=>const[PopupMenuItem(value:'toggle',child:Text('فعال/غیرفعال')),PopupMenuItem(value:'up',child:Text('انتقال به بالا')),PopupMenuItem(value:'down',child:Text('انتقال به پایین')),PopupMenuItem(value:'delete',child:Text('حذف'))])))),
   ]);
 }
