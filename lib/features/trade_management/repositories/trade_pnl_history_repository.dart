@@ -49,6 +49,19 @@ class TradePnlHistoryRepository {
     );
   }
 
+  Future<void> recordLiveSample(Trade trade,double marketPrice,{DateTime? recordedAt}) async {
+    if(marketPrice<=0||trade.tradeStatus!=TradeStatus.open)return;
+    final db=await AppDatabase.instance.database;
+    final at=(recordedAt??DateTime.now()).toUtc();
+    await db.insert('trade_pnl_history',{
+      'trade_id':trade.tradeId,
+      'recorded_at':at.toIso8601String(),
+      'market_price':marketPrice,
+      'pnl_usdt':PnlCalculator.netPnl(trade,marketPrice),
+      'roi_percent':PnlCalculator.pnlPercentOfMargin(trade,marketPrice),
+    },conflictAlgorithm:ConflictAlgorithm.ignore);
+  }
+
   Future<void> recordFinalSample(Trade trade) async {
     final exitPrice = trade.exitPrice;
     final exitTime = trade.exitTime;
