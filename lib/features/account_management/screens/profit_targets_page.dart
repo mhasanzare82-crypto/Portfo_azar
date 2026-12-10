@@ -116,9 +116,9 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
           children: [
             Text(title, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
-            _valueRow('سود/زیان تحقق‌یافته', _money(pnl, '\${prefix}_pnl'), color),
-            _valueRow('مبلغ تارگت', _money(amount, '\${prefix}_target_amount'), null),
-            _valueRow('میزان تحقق', '\${_format(progress, '\${prefix}_progress')}%', progress >= 100 ? Colors.green : null),
+            _valueRow('سود/زیان تحقق‌یافته', _money(pnl, '${prefix}_pnl'), color),
+            _valueRow('مبلغ تارگت', _money(amount, '${prefix}_target_amount'), null),
+            _valueRow('میزان تحقق', '${_format(progress, '${prefix}_progress')}%', progress >= 100 ? Colors.green : null),
             const SizedBox(height: 8),
             LinearProgressIndicator(value: (progress / 100).clamp(0.0, 1.0).toDouble(), minHeight: 9),
             if (amount <= 0)
