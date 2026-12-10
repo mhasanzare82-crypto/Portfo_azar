@@ -17,6 +17,9 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
   Map<String, double> _summary = {};
   bool _loading = true;
   bool _saving = false;
+  bool _dailyEdited = false;
+  bool _weeklyEdited = false;
+  bool _monthlyEdited = false;
 
   @override
   void initState() {
@@ -41,9 +44,12 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
       if (!mounted) return;
       setState(() {
         _summary = data;
-        _dailyController.text = (data['daily_target_percent'] ?? 0).toString();
-        _weeklyController.text = (data['weekly_target_percent'] ?? 0).toString();
-        _monthlyController.text = (data['monthly_target_percent'] ?? 0).toString();
+        _dailyController.text = _format(data['daily_target_percent'] ?? 0, 'daily_target_percent');
+        _dailyEdited = false;
+        _weeklyController.text = _format(data['weekly_target_percent'] ?? 0, 'weekly_target_percent');
+        _weeklyEdited = false;
+        _monthlyController.text = _format(data['monthly_target_percent'] ?? 0, 'monthly_target_percent');
+        _monthlyEdited = false;
         _loading = false;
       });
     } catch (error) {
@@ -55,9 +61,9 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
 
   Future<void> _save() async {
     if (_saving) return;
-    final daily = _parse(_dailyController.text);
-    final weekly = _parse(_weeklyController.text);
-    final monthly = _parse(_monthlyController.text);
+    final daily = _dailyEdited ? _parse(_dailyController.text) : _summary['daily_target_percent'];
+    final weekly = _weeklyEdited ? _parse(_weeklyController.text) : _summary['weekly_target_percent'];
+    final monthly = _monthlyEdited ? _parse(_monthlyController.text) : _summary['monthly_target_percent'];
     if (daily == null || weekly == null || monthly == null || daily < 0 || weekly < 0 || monthly < 0) {
       _message('درصد هر سه تارگت باید عدد معتبر و غیرمنفی باشد.', true);
       return;
@@ -100,6 +106,11 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
     controller: controller,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     textDirection: TextDirection.ltr,
+    onChanged: (value) {
+      if (identical(controller, _dailyController)) _dailyEdited = true;
+      if (identical(controller, _weeklyController)) _weeklyEdited = true;
+      if (identical(controller, _monthlyController)) _monthlyEdited = true;
+    },
     decoration: InputDecoration(labelText: label, suffixText: '%', border: const OutlineInputBorder()),
   );
 
