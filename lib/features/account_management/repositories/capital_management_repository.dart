@@ -1,4 +1,5 @@
 import '../../../database/app_database.dart';
+import '../calculators/capital_pnl_calculator.dart';
 
 /// محاسبات سرمایه بر اساس همان منطق صفحه داشبورد Portfo_asli.
 class CapitalManagementRepository {
@@ -23,28 +24,15 @@ class CapitalManagementRepository {
     var totalLoss = 0.0;
 
     for (final row in rows) {
-      final entryPrice = _number(row['entry_price']);
-      final exitPrice = _number(row['exit_price']);
-      final volume = _number(row['volume_amount']);
-      final feePerHundred = _number(row['fee_per_hundred']);
-
-      // HomePage._tradeFinalPnl returns zero when exitPrice is null.
-      if (row['exit_price'] == null ||
-          entryPrice <= 0 ||
-          exitPrice <= 0 ||
-          volume <= 0) {
-        continue;
-      }
-
-      final isShort = row['trade_direction'] == 'short';
-      final priceChange = isShort
-          ? (entryPrice - exitPrice) / entryPrice
-          : (exitPrice - entryPrice) / entryPrice;
-      final grossPnl = volume * priceChange;
-      final fee = feePerHundred > 0
-          ? (volume / 100.0) * feePerHundred
-          : 0.0;
-      final netPnl = grossPnl - fee;
+      // Keep closed-trade accounting identical to HomePage._tradeFinalPnl.
+      if (row['exit_price'] == null) continue;
+      final netPnl = CapitalPnlCalculator.netPnl(
+        direction: row['trade_direction']?.toString() ?? 'long',
+        entryPrice: _number(row['entry_price']),
+        exitPrice: _number(row['exit_price']),
+        volume: _number(row['volume_amount']),
+        feePerHundred: _number(row['fee_per_hundred']),
+      );
 
       realizedPnl += netPnl;
       if (netPnl > 0) {
