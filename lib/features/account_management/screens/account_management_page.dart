@@ -4,6 +4,7 @@ import '../repositories/account_repository.dart';
 import '../repositories/asset_repository.dart';
 import 'profit_targets_page.dart';
 import 'capital_management_page.dart';
+import '../../../features/trade_management/screens/trade_management_page.dart';
 
 class AccountManagementPage extends StatefulWidget {
   const AccountManagementPage({super.key});
@@ -199,6 +200,20 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
                 ]),
                 _row('سرمایه اولیه', _money('initial_balance')),
                 Card(child: ListTile(leading: const Icon(Icons.account_balance_wallet_outlined), title: const Text('مدیریت سرمایه و سرمایه فعلی'), subtitle: const Text('مشاهده سود تحقق‌یافته، سود شناور و سرمایه فعلی با قیمت بازار'), trailing: const Icon(Icons.chevron_left), onTap: _openCapitalManagement)),
+                const SizedBox(height: 16),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.swap_horiz),
+                    title: const Text('مدیریت معاملات'),
+                    subtitle: const Text('ثبت معامله، معاملات باز، بستن معاملات و تاریخچه'),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () async {
+                      await Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => const TradeManagementPage(),
+                      ));
+                    },
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Card(
                   child: ListTile(
