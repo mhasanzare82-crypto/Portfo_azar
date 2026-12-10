@@ -134,15 +134,15 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
         _section('فیلدهای اختصاصی معامله',[
           if(_fields.isEmpty)const Text('فیلد اختصاصی فعالی تعریف نشده است.'),
           ..._fields.map((f){final id=f.fieldId;if(id==null)return const SizedBox.shrink();return Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:_customControllers[id],decoration:InputDecoration(labelText:'${f.fieldName} • ${f.category}',border:const OutlineInputBorder())));}),
-          Align(alignment:Alignment.centerLeft,child:FilledButton.icon(onPressed:_saveValues,icon:const Icon(Icons.save),label:const Text('ذخیره چک‌لیست و فیلدها'))),
+          Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:_saveValues,icon:const Icon(Icons.save),label:const Text('ذخیره چک‌لیست و فیلدها'))),
         ]),
         _section('تجربه‌های ثبت‌شده',[
-          Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:_addExperience,icon:const Icon(Icons.add),label:const Text('افزودن تجربه'))),
+          Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:_addExperience,icon:const Icon(Icons.add),label:const Text('افزودن تجربه'))),
           if(_experienceItems.isEmpty)const Text('تجربه‌ای ثبت نشده است.'),
           ..._experienceItems.map((e)=>Card(child:ListTile(title:Text(e.experienceTitle.isEmpty?'بدون عنوان':e.experienceTitle),subtitle:Text(e.experienceDescription),trailing:IconButton(onPressed:()=>_deleteExperience(e),icon:const Icon(Icons.delete_outline))))),
         ]),
         _section('یادداشت‌های مرتبط با دارایی',[
-          Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:_addNote,icon:const Icon(Icons.add),label:const Text('افزودن یادداشت'))),
+          Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:_addNote,icon:const Icon(Icons.add),label:const Text('افزودن یادداشت'))),
           if(_notesItems.isEmpty)const Text('یادداشتی برای این نماد ثبت نشده است.'),
           ..._notesItems.map((n)=>Card(child:ListTile(title:Text(n['title']?.toString()??''),subtitle:Text(n['content']?.toString()??'',maxLines:3,overflow:TextOverflow.ellipsis)))),
         ]),
@@ -150,5 +150,5 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
   }
   String _n(double? v)=>v==null?'—':v.toString();
   Widget _section(String title,List<Widget> children)=>Card(margin:const EdgeInsets.only(bottom:14),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(title,style:Theme.of(context).textTheme.titleMedium),const Divider(),...children])));
-  Widget _row(String a,String b)=>Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[Expanded(child:Text(a)),Flexible(child:Text(b,textAlign:TextAlign.end))]));
+  Widget _row(String a,String b)=>Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[Expanded(child:Text(a)),Flexible(child:Text(b,textAlign:TextAlign.start))]));
 }
