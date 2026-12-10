@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:uuid/uuid.dart';
 import '../models/trade.dart';
 import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
@@ -36,7 +35,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     try {
       final volume=form.margin*form.leverage;
       final draft=Trade(
-        tradeId:const Uuid().v4(),assetSymbol:form.symbol.toUpperCase(),
+        tradeId:DateTime.now().microsecondsSinceEpoch.toString(),assetSymbol:form.symbol.toUpperCase(),
         tradeDirection:form.direction,tradeType:form.type,tradeStatus:TradeStatus.open,
         tradeTimeframe:form.timeframe,marginMode:form.marginMode,marginAmount:form.margin,
         leverageValue:form.leverage,volumeAmount:volume,dollarRate:form.dollarRate,
