@@ -129,7 +129,7 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           _row('زمان ورود',t.entryTime.toLocal().toString()),
         ]),
         if(t.tradeStatus==TradeStatus.open && widget.onClose!=null) Padding(padding:const EdgeInsets.only(bottom:12),child:FilledButton.icon(onPressed:widget.onClose,icon:const Icon(Icons.check_circle_outline),label:const Text('بستن معامله'))),
-        _section('تاریخچه سود و زیان',_points.isEmpty?[const Text('هنوز داده‌ای ثبت نشده است.')]:_points.map((p)=>_row('${p.recordedAt.toLocal()}', '${DecimalSettingsStore.instance.format('trade_details','history_market_price',p.marketPrice)} • ${DecimalSettingsStore.instance.format('trade_details','history_pnl',p.pnlUsdt)} USD • ${DecimalSettingsStore.instance.format('trade_details','history_roi',p.roiPercent)}%')).toList()),
+        _section('تاریخچه سود و زیان',_points.isEmpty?[const Text('هنوز داده‌ای ثبت نشده است.')]:_points.map(_historyRow).toList()),
         _section('چک‌لیست پیش از معامله',[
           if(_preItems.isEmpty)const Text('موردی در چک‌لیست تعریف نشده است.'),
           ..._preItems.map((item){final id=item['item_id'] as int;final type=(item['item_type']??'text').toString().toLowerCase();if(type=='checkbox'||type=='boolean'||type=='check')return CheckboxListTile(contentPadding:EdgeInsets.zero,title:Text(item['item_title'].toString()),value:_preValues[id]=='true',onChanged:(v)=>setState(()=>_preControllers[id]!.text=(v??false).toString()));return Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:_preControllers[id],decoration:InputDecoration(labelText:item['item_title'].toString(),border:const OutlineInputBorder())));}),
@@ -150,6 +150,24 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           ..._notesItems.map((n)=>Card(child:ListTile(title:Text(n['title']?.toString()??''),subtitle:Text(n['content']?.toString()??'',maxLines:3,overflow:TextOverflow.ellipsis)))),
         ]),
       ]));
+  }
+  Widget _historyRow(TradePnlHistoryPoint point) {
+    final pnl = point.pnlUsdt;
+    final roi = point.roiPercent;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Wrap(
+        spacing: 5,
+        children: [
+          Text(point.recordedAt.toLocal().toString()),
+          Text('• ${DecimalSettingsStore.instance.format('trade_details','history_market_price',point.marketPrice)}'),
+          Text('• ${DecimalSettingsStore.instance.format('trade_details','history_pnl',pnl)} USD',
+            style: TextStyle(color: signedNumberColor(context, pnl))),
+          Text('• ${DecimalSettingsStore.instance.format('trade_details','history_roi',roi)}%',
+            style: TextStyle(color: signedNumberColor(context, roi))),
+        ],
+      ),
+    );
   }
   String _n(String field,double? v)=>DecimalSettingsStore.instance.format('trade_details',field,v);
   Widget _section(String title,List<Widget> children)=>Card(margin:const EdgeInsets.only(bottom:14),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(title,style:Theme.of(context).textTheme.titleMedium),const Divider(),...children])));
