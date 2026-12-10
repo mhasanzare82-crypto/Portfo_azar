@@ -1,34 +1,96 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+/// Reads public USDT linear-perpetual tickers from LBank V3.
+/// No API key is required for public market data.
 class LivePricesService {
-  static const _endpoint='https://lbkperp.lbank.com/cfd/openApi/v1/pub/marketData';
-  static Future<Map<String,double>> fetch(Set<String> symbols) async {
-    final wanted=symbols.map((s)=>s.trim().toUpperCase()).where((s)=>s.isNotEmpty).toSet();
-    if(wanted.isEmpty)return {};
-    final uri=Uri.parse(_endpoint).replace(queryParameters:{'productGroup':'SwapU'});
-    final response=await http.get(uri,headers:{'Accept':'application/json'}).timeout(const Duration(seconds:15));
-    if(response.statusCode!=200)throw Exception('LBank HTTP ${response.statusCode}');
-    final decoded=jsonDecode(response.body);
-    final output=<String,double>{};
-    for(final symbol in wanted){
-      final row=_find(decoded,symbol);
-      if(row==null)continue;
-      final raw=row['lastPrice']??row['last']??row['price']??row['close'];
-      final price=double.tryParse(raw?.toString()??'');
-      if(price!=null&&price>0)output[symbol]=price;
+  static const _endpoint =
+      'https://openapi.lbank.com/api/v3/market/tickers';
+  static const _maxSymbolsPerRequest = 100;
+
+  /// Returns latest traded prices keyed by the normalized symbol used by the app.
+  /// Supports inputs such as BTCUSDT, BTC/USDT, BTC_USDT, and BTC.
+  static Future<Map<String, double>> fetch(Set<String> symbols) async {
+    final requested = <String, String>{};
+    for (final raw in symbols) {
+      final original = raw.trim().toUpperCase();
+      if (original.isEmpty) continue;
+      final normalized = _normalizeSymbol(original);
+      if (normalized.isNotEmpty) requested.putIfAbsent(normalized, () => original);
     }
+    if (requested.isEmpty) return <String, double>{};
+
+    final entries = requested.entries.toList(growable: false);
+    final output = <String, double>{};
+
+    for (var start = 0; start < entries.length; start += _maxSymbolsPerRequest) {
+      final end = (start + _maxSymbolsPerRequest < entries.length)
+          ? start + _maxSymbolsPerRequest
+          : entries.length;
+      final batch = entries.sublist(start, end);
+      final response = await http
+          .post(
+            Uri.parse(_endpoint),
+            headers: const {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'category': 'linear',
+              'symbols': batch.map((entry) => entry.key).toList(),
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      if (response.statusCode != 200) {
+        throw Exception('LBank V3 HTTP ${response.statusCode}');
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) {
+        throw const FormatException('Invalid LBank ticker response');
+      }
+      final code = int.tryParse(decoded['code']?.toString() ?? '');
+      if (code != null && code != 200) {
+        throw Exception(
+          'LBank V3 error: ${decoded['message'] ?? decoded['code']}',
+        );
+      }
+
+      final data = decoded['data'];
+      final rows = data is Map
+          ? data['list']
+          : data;
+      if (rows is! List) {
+        throw const FormatException('LBank ticker list is missing');
+      }
+
+      for (final item in rows) {
+        if (item is! Map) continue;
+        final row = Map<String, dynamic>.from(item);
+        final symbol = _normalizeSymbol(
+          (row['symbol'] ?? row['s'] ?? '').toString(),
+        );
+        final original = requested[symbol];
+        if (original == null) continue;
+        final rawPrice = row['lastPrice'] ?? row['c'] ?? row['last'];
+        final price = double.tryParse(rawPrice?.toString() ?? '');
+        if (price != null && price.isFinite && price > 0) {
+          output[original] = price;
+        }
+      }
+    }
+
     return output;
   }
-  static Map<String,dynamic>? _find(dynamic node,String symbol){
-    if(node is List){
-      for(final item in node){final found=_find(item,symbol);if(found!=null)return found;}
-    }else if(node is Map){
-      final map=Map<String,dynamic>.from(node);
-      final key=(map['symbol']??map['s']??map['instrument']??map['contract']??'').toString().toUpperCase();
-      if(key==symbol||key.replaceAll('_','')==symbol)return map;
-      for(final value in map.values){final found=_find(value,symbol);if(found!=null)return found;}
-    }
-    return null;
+
+  static String _normalizeSymbol(String value) {
+    var symbol = value.trim().toUpperCase().replaceAll(
+      RegExp(r'[^A-Z0-9]'),
+      '',
+    );
+    if (symbol.isEmpty) return '';
+    if (!symbol.endsWith('USDT')) symbol = '${symbol}USDT';
+    return symbol;
   }
 }
