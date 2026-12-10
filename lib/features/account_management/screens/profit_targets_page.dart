@@ -41,9 +41,9 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
       if (!mounted) return;
       setState(() {
         _summary = data;
-        _dailyController.text = _format(data['daily_target_percent'] ?? 0, 'daily_target_percent');
-        _weeklyController.text = _format(data['weekly_target_percent'] ?? 0, 'weekly_target_percent');
-        _monthlyController.text = _format(data['monthly_target_percent'] ?? 0, 'monthly_target_percent');
+        _dailyController.text = (data['daily_target_percent'] ?? 0).toString();
+        _weeklyController.text = (data['weekly_target_percent'] ?? 0).toString();
+        _monthlyController.text = (data['monthly_target_percent'] ?? 0).toString();
         _loading = false;
       });
     } catch (error) {
