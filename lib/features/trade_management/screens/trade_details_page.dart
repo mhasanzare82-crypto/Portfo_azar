@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/decimal_settings_store.dart';
+import '../../../widgets/decimal_settings_button.dart';
 import '../models/trade.dart';
 import '../calculators/pnl_calculator.dart';
 import '../models/experience.dart';
@@ -34,7 +36,7 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
   final Map<int,TextEditingController> _customControllers={},_preControllers={};
   bool _loading=true;
   final _tradeRepo=TradeRepository();
-  @override void initState(){super.initState();_load();}
+  @override void initState(){super.initState();DecimalSettingsStore.instance.loadPage('trade_details').then((_) { if (mounted) setState(() {}); });_load();}
   @override void dispose(){for(final c in [..._customControllers.values,..._preControllers.values]){c.dispose();}super.dispose();}
   Future<void> _load() async {
     setState(()=>_loading=true);
@@ -112,21 +114,21 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
   }
   @override Widget build(BuildContext context){
     final t=widget.trade;
-    return Scaffold(appBar:AppBar(title:Text('جزئیات ${t.assetSymbol}'),actions:[IconButton(onPressed:_editTrade,icon:const Icon(Icons.edit_outlined),tooltip:'ویرایش معامله'),IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
+    return Scaffold(appBar:AppBar(title:Text('جزئیات ${t.assetSymbol}'),actions:[DecimalSettingsButton(pageKey:'trade_details',fields:const {'entry_price':'قیمت ورود','current_exit_price':'قیمت فعلی/خروج','margin':'مارجین','leverage':'اهرم','volume':'حجم','stop_loss':'حد ضرر','take_profit':'حد سود','fee':'کارمزد','pnl':'سود/زیان','risk_reward':'نسبت ریسک به بازده','history_market_price':'قیمت بازار در تاریخچه','history_pnl':'سود/زیان تاریخچه','history_roi':'درصد بازده تاریخچه'},onChanged:()=>setState((){})),IconButton(onPressed:_editTrade,icon:const Icon(Icons.edit_outlined),tooltip:'ویرایش معامله'),IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
       body:_loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(14),children:[
         _section('مشخصات معامله',[
           _row('وضعیت',t.tradeStatus==TradeStatus.open?'باز':'بسته'),
           _row('جهت',t.tradeDirection==TradeDirection.long?'لانگ':'شورت'),
           _row('نوع',t.tradeType==TradeType.scalp?'اسکالپ':'روزانه'),
-          _row('قیمت ورود',_n(t.entryPrice)),_row('قیمت فعلی/خروج',_n(t.tradeStatus==TradeStatus.open?widget.livePrice:t.exitPrice)),
-          _row('مارجین','${t.marginAmount} USD'),_row('اهرم','${t.leverageValue}x'),
-          _row('حجم','${t.volumeAmount} USD'),_row('حد ضرر',_n(t.stopPrice)),_row('حد سود',_n(t.targetPrice)),
-          _row('کارمزد','${t.tradeFee} USD'),_row('سود/زیان',t.tradeStatus==TradeStatus.closed?'${t.finalPnl} USD':'${PnlCalculator.netPnl(t,widget.livePrice).toStringAsFixed(2)} USD'),
-          _row('نسبت ریسک به بازده',t.tradeRiskReward.toStringAsFixed(2)),
+          _row('قیمت ورود',_n('entry_price',t.entryPrice)),_row('قیمت فعلی/خروج',_n('current_exit_price',t.tradeStatus==TradeStatus.open?widget.livePrice:t.exitPrice)),
+          _row('مارجین','${DecimalSettingsStore.instance.format('trade_details','margin',t.marginAmount)} USD'),_row('اهرم','${DecimalSettingsStore.instance.format('trade_details','leverage',t.leverageValue)}x'),
+          _row('حجم','${DecimalSettingsStore.instance.format('trade_details','volume',t.volumeAmount)} USD'),_row('حد ضرر',_n('stop_loss',t.stopPrice)),_row('حد سود',_n('take_profit',t.targetPrice)),
+          _row('کارمزد','${DecimalSettingsStore.instance.format('trade_details','fee',t.tradeFee)} USD'),_row('سود/زیان','${DecimalSettingsStore.instance.format('trade_details','pnl',t.tradeStatus==TradeStatus.closed?t.finalPnl:PnlCalculator.netPnl(t,widget.livePrice))} USD'),
+          _row('نسبت ریسک به بازده',DecimalSettingsStore.instance.format('trade_details','risk_reward',t.tradeRiskReward)),
           _row('زمان ورود',t.entryTime.toLocal().toString()),
         ]),
         if(t.tradeStatus==TradeStatus.open && widget.onClose!=null) Padding(padding:const EdgeInsets.only(bottom:12),child:FilledButton.icon(onPressed:widget.onClose,icon:const Icon(Icons.check_circle_outline),label:const Text('بستن معامله'))),
-        _section('تاریخچه سود و زیان',_points.isEmpty?[const Text('هنوز داده‌ای ثبت نشده است.')]:_points.map((p)=>_row('${p.recordedAt.toLocal()}', '${p.marketPrice} • ${p.pnlUsdt.toStringAsFixed(2)} USD • ${p.roiPercent.toStringAsFixed(2)}%')).toList()),
+        _section('تاریخچه سود و زیان',_points.isEmpty?[const Text('هنوز داده‌ای ثبت نشده است.')]:_points.map((p)=>_row('${p.recordedAt.toLocal()}', '${DecimalSettingsStore.instance.format('trade_details','history_market_price',p.marketPrice)} • ${DecimalSettingsStore.instance.format('trade_details','history_pnl',p.pnlUsdt)} USD • ${DecimalSettingsStore.instance.format('trade_details','history_roi',p.roiPercent)}%')).toList()),
         _section('چک‌لیست پیش از معامله',[
           if(_preItems.isEmpty)const Text('موردی در چک‌لیست تعریف نشده است.'),
           ..._preItems.map((item){final id=item['item_id'] as int;final type=(item['item_type']??'text').toString().toLowerCase();if(type=='checkbox'||type=='boolean'||type=='check')return CheckboxListTile(contentPadding:EdgeInsets.zero,title:Text(item['item_title'].toString()),value:_preValues[id]=='true',onChanged:(v)=>setState(()=>_preControllers[id]!.text=(v??false).toString()));return Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:_preControllers[id],decoration:InputDecoration(labelText:item['item_title'].toString(),border:const OutlineInputBorder())));}),
@@ -148,7 +150,7 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
         ]),
       ]));
   }
-  String _n(double? v)=>v==null?'—':v.toString();
+  String _n(String field,double? v)=>DecimalSettingsStore.instance.format('trade_details',field,v);
   Widget _section(String title,List<Widget> children)=>Card(margin:const EdgeInsets.only(bottom:14),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(title,style:Theme.of(context).textTheme.titleMedium),const Divider(),...children])));
   Widget _row(String a,String b)=>Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[Expanded(child:Text(a)),Flexible(child:Text(b,textAlign:TextAlign.start))]));
 }
