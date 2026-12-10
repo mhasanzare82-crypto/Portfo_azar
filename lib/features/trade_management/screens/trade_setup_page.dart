@@ -48,7 +48,7 @@ class _TradeSetupPageState extends State<TradeSetupPage> with SingleTickerProvid
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ذخیره'))])));
     if(ok==true&&title.text.trim().isNotEmpty){
       try{if(old==null){await _pre.createItem(title:title.text,category:category.text,itemType:type,isRequired:isRequired,folderName:folder.text);}
-        else{await _pre.updateItem(itemId:old['item_id'] as int,title:title.text,category:category.text,itemType:type,isRequired:required,folderName:folder.text);}await _load();}
+        else{await _pre.updateItem(itemId:old['item_id'] as int,title:title.text,category:category.text,itemType:type,isRequired:isRequired,folderName:folder.text);}await _load();}
       catch(e){_msg('ذخیره مورد ناموفق بود: $e',true);}
     }
     title.dispose();category.dispose();folder.dispose();
