@@ -12,6 +12,7 @@ class AppDatabase {
     _db = await openDatabase(
       p.join(root, 'portfo_azar.db'),
       version: 4,
+      onConfigure: (db) async { await db.execute('PRAGMA foreign_keys = ON'); },
       onCreate: (db, version) async {
         await db.execute(
           'CREATE TABLE account_info (id INTEGER PRIMARY KEY AUTOINCREMENT, initial_balance REAL NOT NULL DEFAULT 0, daily_target_amount REAL NOT NULL DEFAULT 0, weekly_target_amount REAL NOT NULL DEFAULT 0, monthly_target_amount REAL NOT NULL DEFAULT 0, daily_target_percent REAL NOT NULL DEFAULT 0, weekly_target_percent REAL NOT NULL DEFAULT 0, monthly_target_percent REAL NOT NULL DEFAULT 0)',
@@ -93,6 +94,9 @@ class AppDatabase {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         trade_id TEXT NOT NULL,
         image_path TEXT NOT NULL,
+        image_type TEXT NOT NULL DEFAULT 'entry',
+        image_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT '',
         FOREIGN KEY(trade_id) REFERENCES trades(trade_id) ON DELETE CASCADE
       )
     ''');
