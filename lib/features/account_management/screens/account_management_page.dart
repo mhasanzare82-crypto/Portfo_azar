@@ -6,6 +6,7 @@ import '../repositories/account_repository.dart';
 import '../repositories/asset_repository.dart';
 import 'profit_targets_page.dart';
 import 'capital_management_page.dart';
+import '../../../widgets/signed_number_style.dart';
 import '../../../features/trade_management/screens/trade_management_page.dart';
 
 class AccountManagementPage extends StatefulWidget {
@@ -201,7 +202,7 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
                     tooltip: 'ویرایش سرمایه اولیه',
                   ),
                 ]),
-                _row('سرمایه اولیه', _money('initial_balance')),
+                _row('سرمایه اولیه', _money('initial_balance'), signedValue: _settings['initial_balance'] ?? 0),
                 Card(child: ListTile(leading: const Icon(Icons.account_balance_wallet_outlined), title: const Text('مدیریت سرمایه و سرمایه فعلی'), subtitle: const Text('مشاهده سود تحقق‌یافته، سود شناور و سرمایه فعلی با قیمت بازار'), trailing: const Icon(Icons.chevron_left), onTap: _openCapitalManagement)),
                 const SizedBox(height: 16),
                 Card(
@@ -285,7 +286,7 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
     ),
   );
 
-  Widget _row(String label, String value) => Card(
-    child: ListTile(title: Text(label), trailing: Text(value)),
+  Widget _row(String label, String value, {num? signedValue}) => Card(
+    child: ListTile(title: Text(label), trailing: Text(value, style: signedValue == null ? null : TextStyle(color: signedNumberColor(context, signedValue)))),
   );
 }
