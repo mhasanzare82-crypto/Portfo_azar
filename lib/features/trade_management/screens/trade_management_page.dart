@@ -5,6 +5,7 @@ import '../models/trade.dart';
 import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
 import '../services/live_prices_service.dart';
+import 'trade_details_page.dart';
 
 class TradeManagementPage extends StatefulWidget {
   const TradeManagementPage({super.key});
@@ -133,22 +134,12 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     ));
   }
   Future<void> _showDetails(Trade t,bool isOpen) async {
-    await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(ctx)=>SafeArea(child:Padding(
-      padding:const EdgeInsets.all(20),child:Wrap(runSpacing:10,children:[
-        Row(children:[Expanded(child:Text(t.assetSymbol,style:Theme.of(ctx).textTheme.titleLarge)),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
-        _detail('جهت',t.tradeDirection.name=='long'?'لانگ':'شورت'),
-        _detail('قیمت ورود',t.entryPrice?.toString()??'—'),_detail('قیمت خروج',t.exitPrice?.toString()??'—'),
-        _detail('مارجین','${t.marginAmount}'),_detail('اهرم','${t.leverageValue}x'),
-        _detail('حجم','${t.volumeAmount}'),_detail('حد ضرر',t.stopPrice?.toString()??'—'),
-        _detail('حد سود',t.targetPrice?.toString()??'—'),_detail('کارمزد','${t.tradeFee}'),
-        _detail('سود/زیان',t.tradeStatus==TradeStatus.closed?' ${t.finalPnl} USD':'در انتظار بسته‌شدن'),
-        if(t.entryReason.isNotEmpty)_detail('دلیل ورود',t.entryReason),
-        if(isOpen)FilledButton.icon(onPressed:(){Navigator.pop(ctx);_closeTrade(t);},icon:const Icon(Icons.check),label:const Text('بستن معامله')),
-        OutlinedButton.icon(onPressed:(){Navigator.pop(ctx);_deleteTrade(t);},icon:const Icon(Icons.delete_outline),label:const Text('حذف معامله')),
-      ]),
+    await Navigator.push(context,MaterialPageRoute(builder:(_)=>TradeDetailsPage(
+      trade:t,livePrice:_livePrices[t.assetSymbol.toUpperCase()]??0,onChanged:_load,
     )));
     await _load();
   }
+
   Widget _detail(String k,String v)=>Padding(padding:const EdgeInsets.symmetric(vertical:3),child:Row(children:[Expanded(child:Text(k)),Flexible(child:Text(v,textAlign:TextAlign.end))]));
 }
 
