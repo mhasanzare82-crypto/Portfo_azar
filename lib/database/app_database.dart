@@ -44,7 +44,7 @@ class AppDatabase {
     return _db!;
   }
 
-  Future<void> _createTradesSchema(DatabaseExecutor db) async {
+  Future<void> _createTradesSchema(Database db) async {
     await db.execute('''
       CREATE TABLE trades (
         trade_id TEXT PRIMARY KEY,
@@ -187,7 +187,7 @@ class AppDatabase {
   Future<void> _upgradeExtendedTradeSchema(Database db) async {
     final columns=await db.rawQuery('PRAGMA table_info(trade_images)');
     final names=columns.map((r)=>r['name'] as String).toSet();
-    final additions=<String,String>{'image_type':\"TEXT NOT NULL DEFAULT 'entry'\",'image_order':'INTEGER NOT NULL DEFAULT 0','created_at':\"TEXT NOT NULL DEFAULT ''\"};
+    final additions=<String,String>{'image_type': "TEXT NOT NULL DEFAULT 'entry'",'image_order':'INTEGER NOT NULL DEFAULT 0','created_at': "TEXT NOT NULL DEFAULT ''"};
     for(final entry in additions.entries){if(!names.contains(entry.key)){await db.execute('ALTER TABLE trade_images ADD COLUMN ${entry.key} ${entry.value}');}}
     await _createExtendedTradeTables(db);
   }
