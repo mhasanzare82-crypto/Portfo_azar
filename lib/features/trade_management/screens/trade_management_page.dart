@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/decimal_settings_store.dart';
+import '../../../widgets/decimal_settings_button.dart';
 import 'package:flutter/services.dart';
 import '../models/trade.dart';
 import '../repositories/trade_repository.dart';
@@ -22,7 +24,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
   bool _loading=true;
   final Map<String,double> _livePrices={};
   Timer? _priceTimer;
-  @override void initState(){super.initState();_tabs=TabController(length:3,vsync:this);_load();_refreshPrices();_priceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_refreshPrices());}
+  @override void initState(){super.initState();DecimalSettingsStore.instance.loadPage('trade_management').then((_) { if (mounted) setState(() {}); });_tabs=TabController(length:3,vsync:this);_load();_refreshPrices();_priceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_refreshPrices());}
   @override void dispose(){_priceTimer?.cancel();_tabs.dispose();super.dispose();}
   Future<void> _load() async {
     if(mounted)setState(()=>_loading=true);
@@ -102,7 +104,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
       Tab(text:'نمای کلی',icon:Icon(Icons.dashboard_outlined)),
       Tab(text:'معاملات باز',icon:Icon(Icons.trending_up)),
       Tab(text:'تاریخچه',icon:Icon(Icons.history)),
-    ]),actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
+    ]),actions:[DecimalSettingsButton(pageKey:'trade_management',fields:const {'open_margin':'سرمایه درگیر معاملات باز','realized_pnl':'سود و زیان تحقق‌یافته','floating_pnl':'سود و زیان شناور','trade_margin':'مارجین معامله','trade_entry':'قیمت ورود','trade_pnl':'سود و زیان معامله'},onChanged:()=>setState((){})),IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
     floatingActionButton:FloatingActionButton.extended(onPressed:_createTrade,icon:const Icon(Icons.add),label:const Text('ثبت معامله')),
     body:_loading?const Center(child:CircularProgressIndicator()):TabBarView(controller:_tabs,children:[
       _overview(),_tradeList(_open,isOpen:true),_tradeList(_closed,isOpen:false),
@@ -112,9 +114,9 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
   Widget _overview()=>RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(16),children:[
     _metric('معاملات باز',_open.length.toString(),Icons.lock_open),
     _metric('معاملات بسته',_closed.length.toString(),Icons.lock),
-    _metric('سرمایه درگیر معاملات باز','${_sumMargin(_open).toStringAsFixed(2)} USD',Icons.account_balance_wallet_outlined),
-    _metric('سود و زیان تحقق‌یافته','${_sumPnl(_closed).toStringAsFixed(2)} USD',Icons.show_chart),
-    _metric('سود و زیان شناور','${_floatingPnl().toStringAsFixed(2)} USD',Icons.monitor_heart_outlined),
+    _metric('سرمایه درگیر معاملات باز','${DecimalSettingsStore.instance.format('trade_management','open_margin',_sumMargin(_open))} USD',Icons.account_balance_wallet_outlined),
+    _metric('سود و زیان تحقق‌یافته','${DecimalSettingsStore.instance.format('trade_management','realized_pnl',_sumPnl(_closed))} USD',Icons.show_chart),
+    _metric('سود و زیان شناور','${DecimalSettingsStore.instance.format('trade_management','floating_pnl',_floatingPnl())} USD',Icons.monitor_heart_outlined),
     Card(child:ListTile(leading:const Icon(Icons.tune),title:const Text('تنظیمات معامله'),subtitle:const Text('مدیریت فیلدهای اختصاصی و چک‌لیست پیش از معامله'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TradeSetupPage())))),
     const SizedBox(height:12),const Text('آخرین معاملات',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     ...[..._open,..._closed].take(5).map((t)=>_tradeCard(t,isOpen:t.tradeStatus==TradeStatus.open)),
@@ -126,10 +128,10 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     final pnl=isOpen?(livePrice==null?0.0:PnlCalculator.netPnl(t,livePrice)):t.finalPnl;
     return Card(child:ListTile(
       title:Text(t.assetSymbol,style:const TextStyle(fontWeight:FontWeight.bold)),
-      subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${t.marginAmount.toStringAsFixed(2)} USD مارجین • ${t.leverageValue}x • ${t.entryPrice?.toStringAsFixed(4)??'—'}'),
+      subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${DecimalSettingsStore.instance.format('trade_management','trade_margin',t.marginAmount)} USD مارجین • ${t.leverageValue}x • ${DecimalSettingsStore.instance.format('trade_management','trade_entry',t.entryPrice)}'),
       trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(isOpen?'باز':'بسته',style:TextStyle(color:isOpen?Colors.blue:Colors.grey)),
-        if(isOpen&&livePrice!=null)Text('${pnl.toStringAsFixed(2)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
+        if(isOpen&&livePrice!=null)Text('${DecimalSettingsStore.instance.format('trade_management','trade_pnl',pnl)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
         if(!isOpen)Text('${pnl.toStringAsFixed(2)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
       ]),
       onTap:()=>_showDetails(t),
