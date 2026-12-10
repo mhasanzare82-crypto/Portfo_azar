@@ -1,7 +1,7 @@
 import '../../../database/app_database.dart';
 import '../calculators/profit_loss_calculator.dart';
 
-class ProfitLossRepository {
+/// Periodic realized P&L, grouped by local trade exit date.\nclass ProfitLossRepository {
   Future<Map<String, double>> getProfitLossSummary({DateTime? now}) async {
     final db = await AppDatabase.instance.database;
     final trades = await db.query(
