@@ -6,6 +6,7 @@ on:
       - feature/account-management-integrated
       - feature/trade-management-complete
       - feature/per-field-decimal-settings
+      - feature/lbank-linear-perpetual-prices
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
@@ -26,6 +27,7 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+      - name: Set up Java
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -56,4 +58,3 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
-
