@@ -101,7 +101,7 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
         _valueRow('مبلغ تارگت', _money(amount), null),
         _valueRow('میزان تحقق', _format(progress) + '%', progress >= 100 ? Colors.green : null),
         const SizedBox(height: 8),
-        LinearProgressIndicator(value: (progress / 100).clamp(0.0, 1.0), minHeight: 9),
+        LinearProgressIndicator(value: (progress / 100).clamp(0.0, 1.0).toDouble(), minHeight: 9),
         if (amount <= 0)
           const Padding(
             padding: EdgeInsets.only(top: 8),
