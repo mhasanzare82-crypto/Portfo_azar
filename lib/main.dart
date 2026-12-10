@@ -1,0 +1,19 @@
+import 'package:flutter/material.dart';
+import 'database/app_database.dart';
+import 'features/account_management/screens/account_management_page.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppDatabase.instance.database;
+  runApp(const PortfoAzarApp());
+}
+class PortfoAzarApp extends StatelessWidget {
+  const PortfoAzarApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'Portfo Azar',
+    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF246BFD)), useMaterial3: true),
+    home: const AccountManagementPage(),
+  );
+}
