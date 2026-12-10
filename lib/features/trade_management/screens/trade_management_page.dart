@@ -35,7 +35,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     if(symbols.isEmpty)return;
     try{final prices=await LivePricesService.fetch(symbols);if(mounted&&prices.isNotEmpty)setState(()=>_livePrices.addAll(prices));}catch(_){/* retain last valid quote */}
   }
-  double _floatingPnl()=>_open.fold(0,(sum,t)=>sum+PnlCalculator.netPnl(t,_livePrices[t.assetSymbol.toUpperCase()]??0));
+  double _floatingPnl()=>_open.fold(0,(sum,t){final price=_livePrices[t.assetSymbol.toUpperCase()];return sum+(price==null?0:PnlCalculator.netPnl(t,price));});
   void _message(String s,[bool error=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:error?Colors.red:null));
   double _sumMargin(Iterable<Trade> list)=>list.fold(0,(s,t)=>s+t.marginAmount);
   double _sumPnl(Iterable<Trade> list)=>list.fold(0,(s,t)=>s+t.finalPnl);
