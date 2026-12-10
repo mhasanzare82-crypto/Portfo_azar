@@ -6,6 +6,7 @@ import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
 import '../services/live_prices_service.dart';
 import 'trade_details_page.dart';
+import 'trade_setup_page.dart';
 import '../repositories/trade_pnl_history_repository.dart';
 
 class TradeManagementPage extends StatefulWidget {
@@ -114,6 +115,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     _metric('سرمایه درگیر معاملات باز','${_sumMargin(_open).toStringAsFixed(2)} USD',Icons.account_balance_wallet_outlined),
     _metric('سود و زیان تحقق‌یافته','${_sumPnl(_closed).toStringAsFixed(2)} USD',Icons.show_chart),
     _metric('سود و زیان شناور','${_floatingPnl().toStringAsFixed(2)} USD',Icons.monitor_heart_outlined),
+    Card(child:ListTile(leading:const Icon(Icons.tune),title:const Text('تنظیمات معامله'),subtitle:const Text('مدیریت فیلدهای اختصاصی و چک‌لیست پیش از معامله'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TradeSetupPage())))),
     const SizedBox(height:12),const Text('آخرین معاملات',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     ...[..._open,..._closed].take(5).map((t)=>_tradeCard(t,isOpen:t.tradeStatus==TradeStatus.open)),
   ]));
