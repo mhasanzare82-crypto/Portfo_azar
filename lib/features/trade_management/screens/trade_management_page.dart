@@ -132,18 +132,19 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
         if(isOpen&&livePrice!=null)Text('${pnl.toStringAsFixed(2)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
         if(!isOpen)Text('${pnl.toStringAsFixed(2)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
       ]),
-      onTap:()=>_showDetails(t,isOpen),
+      onTap:()=>_showDetails(t),
       onLongPress:()=>_deleteTrade(t),
     ));
   }
-  Future<void> _showDetails(Trade t,bool isOpen) async {
+  Future<void> _showDetails(Trade t) async {
     await Navigator.push(context,MaterialPageRoute(builder:(_)=>TradeDetailsPage(
       trade:t,livePrice:_livePrices[t.assetSymbol.toUpperCase()]??0,onChanged:_load,
+      onClose:()=>_closeTrade(t),
     )));
     await _load();
   }
 
-  Widget _detail(String k,String v)=>Padding(padding:const EdgeInsets.symmetric(vertical:3),child:Row(children:[Expanded(child:Text(k)),Flexible(child:Text(v,textAlign:TextAlign.end))]));
+
 }
 
 class _TradeInput {
