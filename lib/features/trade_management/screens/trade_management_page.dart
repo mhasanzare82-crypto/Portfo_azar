@@ -22,7 +22,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     try {
       final values=await Future.wait([_repo.getOpenTrades(),_repo.getClosedTrades()]);
       if(!mounted)return;
-      setState(()=>{_open=values[0],_closed=values[1],_loading=false});
+      setState(() { _open=values[0]; _closed=values[1]; _loading=false; });
     } catch(e){if(mounted)setState(()=>_loading=false);_message('بارگذاری معاملات ناموفق بود: $e',true);}
   }
   void _message(String s,[bool error=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:error?Colors.red:null));
@@ -62,7 +62,8 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,double.tryParse(c.text.trim())),child:const Text('ثبت خروج'))],
     ));
     c.dispose();if(price==null||price<=0)return;
-    final now=DateTime.now(),pnl=PnlCalculator.netPnl(trade,price);
+    final now=DateTime.now();
+    final pnl=PnlCalculator.netPnl(trade,price);
     final roi=trade.marginAmount>0?pnl/trade.marginAmount*100:0.0;
     final rr=PnlCalculator.riskDistance(trade)>0?((price-(trade.entryPrice??price)).abs()/PnlCalculator.riskDistance(trade)):0.0;
     try{
