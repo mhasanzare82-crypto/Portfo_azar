@@ -15,7 +15,8 @@ class TradeDetailsPage extends StatefulWidget {
   final Trade trade;
   final double livePrice;
   final Future<void> Function() onChanged;
-  const TradeDetailsPage({super.key,required this.trade,required this.livePrice,required this.onChanged});
+  final Future<void> Function()? onClose;
+  const TradeDetailsPage({super.key,required this.trade,required this.livePrice,required this.onChanged,this.onClose});
   @override State<TradeDetailsPage> createState()=>_TradeDetailsPageState();
 }
 
@@ -124,6 +125,7 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           _row('نسبت ریسک به بازده',t.tradeRiskReward.toStringAsFixed(2)),
           _row('زمان ورود',t.entryTime.toLocal().toString()),
         ]),
+        if(t.tradeStatus==TradeStatus.open && widget.onClose!=null) Padding(padding:const EdgeInsets.only(bottom:12),child:FilledButton.icon(onPressed:widget.onClose,icon:const Icon(Icons.check_circle_outline),label:const Text('بستن معامله'))),
         _section('تاریخچه سود و زیان',_points.isEmpty?[const Text('هنوز داده‌ای ثبت نشده است.')]:_points.map((p)=>_row('${p.recordedAt.toLocal()}', '${p.marketPrice} • ${p.pnlUsdt.toStringAsFixed(2)} USD • ${p.roiPercent.toStringAsFixed(2)}%')).toList()),
         _section('چک‌لیست پیش از معامله',[
           if(_preItems.isEmpty)const Text('موردی در چک‌لیست تعریف نشده است.'),
