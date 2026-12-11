@@ -9,6 +9,7 @@ on:
       - feature/lbank-futures-market-cache
       - feature/lbank-price
       - lbank-price-live
+      - setting
       - feature/trade-profit-targets-standalone
     paths:
       - '.github/workflows/build-apk.yml'
