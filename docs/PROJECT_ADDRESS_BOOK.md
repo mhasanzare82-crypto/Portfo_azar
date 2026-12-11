@@ -32,7 +32,8 @@
 | `feature/lbank-linear-perpetual-prices` | موجود | شاخه قیمت LBank |
 | `feature/per-field-decimal-settings` | موجود | تنظیمات اعشار فیلدها |
 | `feature/capital-management-module` | موجود | شاخه مرحله اولیه مدیریت سرمایه؛ مبنای شاخه مستقل بعدی |
-| `feature/capital-management-standalone` | ایجاد شد | شاخه مستقل جدید برای فایل صفحه مدیریت سرمایه؛ از feature/capital-management-module منشعب شده است |
+| `feature/capital-management-standalone` | موجود | شاخه مستقل برای فایل صفحه مدیریت سرمایه؛ از feature/capital-management-module منشعب شده است |
+| `feature/project-address-book` | ایجاد شد | شاخه اختصاصی دفترچه آدرس پروژه؛ از feature/capital-management-standalone منشعب شده است |
 
 ## قابلیت‌های برنامه
 | قابلیت | فایل صفحه مستقل | شاخه اختصاصی جدید | وضعیت |
@@ -61,6 +62,7 @@
 | 2026-12-11 | `feature/capital-management-module` | ایجاد شاخه از `feature/trade-management-complete` | انجام شد |
 | 2026-12-11 | `feature/capital-management-module` | ایجاد این دفترچه آدرس نسخه‌ای | انجام شد |
 | 2026-12-11 | `feature/capital-management-standalone` | ایجاد فایل `lib/features/account_management/screens/capital_management_module_page.dart` با صفحه مستقل مدیریت سرمایه | انجام شد؛ اتصال و آزمون باقی است |
+| 2026-12-11 | `feature/project-address-book` | ایجاد شاخه اختصاصی دفترچه آدرس و ثبت مسیر و وضعیت آن در `docs/PROJECT_ADDRESS_BOOK.md` | انجام شد؛ توسعه صفحه دفترچه داخل اپلیکیشن جداگانه باقی است |
 
 ## مواردی که پیش از تکمیل مدیریت سرمایه باید بررسی شوند
 - سازگاری کلیدهای خلاصه سرمایه بین Repository و صفحه.
