@@ -100,13 +100,6 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
         q.updatedAt != null &&
         (q.updatedAt!.isAfter(DateTime.now().toUtc().add(const Duration(minutes: 5))) ||
          q.updatedAt!.isBefore(DateTime.utc(2000)))).length;
-      final sample = quotes.take(5).map((q) => {
-        'symbol': q.symbol,
-        'price': q.price,
-        'priceKind': q.priceKind,
-        'sourceTimestampUtc': q.updatedAt?.toUtc().toIso8601String(),
-        'receivedAtUtc': q.receivedAt.toUtc().toIso8601String(),
-      }).toList();
       final stage = quotes.isEmpty ? 'empty_data' :
         (invalidTimestamp > 0 ? 'timestamp_invalid' :
          (missingTimestamp == quotes.length ? 'timestamp_missing' :
@@ -119,10 +112,9 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
         'startedAtUtc': started.toIso8601String(),
         'durationMs': watch.elapsedMilliseconds,
         'httpStatus': null,
-        'quoteCount': quotes.length,
+        'symbolCount': quotes.length,
         'missingTimestampCount': missingTimestamp,
         'invalidTimestampCount': invalidTimestamp,
-        'sampleQuotes': sample,
         'endpoints': _endpoints[provider.id] ?? const [],
         'requests': _requestLogFor(provider),
         'error': quotes.isEmpty ? 'Provider returned zero valid quotes.' : null,
@@ -139,11 +131,10 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
         'startedAtUtc': started.toIso8601String(),
         'durationMs': watch.elapsedMilliseconds,
         'httpStatus': status == null ? null : int.tryParse(status),
-        'quoteCount': 0,
+        'symbolCount': 0,
         'missingTimestampCount': null,
         'invalidTimestampCount': null,
-        'sampleQuotes': const [],
-        'endpoints': _endpoints[provider.id] ?? const [],
+undefined        'endpoints': _endpoints[provider.id] ?? const [],
         'requests': provider is HttpMarketProviderAdapter ? List<Map<String, dynamic>>.from(provider.requestDiagnostics) : const [],
         'error': message,
       };
@@ -230,13 +221,13 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
                 leading: Icon(ok ? Icons.check_circle : Icons.error_outline, color: ok ? Colors.green : Colors.red),
                 title: Text(result['providerName']?.toString() ?? ''),
                 subtitle: Text(
-                  '${result['stage']} · ${result['durationMs']} ms · ${result['quoteCount']} قیمت',
+                  '${result['stage']} · ${result['durationMs']} ms · ${result['symbolCount']} نماد',
                 ),
                 childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 children: [
                   _detail('مرحله', result['stage']),
                   _detail('کد HTTP', result['httpStatus']?.toString() ?? 'ثبت نشده / قابل استخراج نبود'),
-                  _detail('تعداد قیمت', result['quoteCount']?.toString()),
+                  _detail('تعداد نماد', result['symbolCount']?.toString()),
                   _detail('تایم‌استمپ خالی', result['missingTimestampCount']?.toString()),
                   _detail('تایم‌استمپ نامعتبر', result['invalidTimestampCount']?.toString()),
                   if (result['error'] != null) _detail('خطا', result['error'].toString()),
