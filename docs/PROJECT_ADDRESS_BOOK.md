@@ -31,12 +31,13 @@
 | `Feature/lbank-perpetual-price` | موجود | قیمت قراردادهای دائمی LBank و تنظیمات مرتبط |
 | `feature/lbank-linear-perpetual-prices` | موجود | شاخه قیمت LBank |
 | `feature/per-field-decimal-settings` | موجود | تنظیمات اعشار فیلدها |
-| `feature/capital-management-module` | ایجاد شد | شاخه مستقل مرحله مدیریت سرمایه؛ از feature/trade-management-complete منشعب شده است |
+| `feature/capital-management-module` | موجود | شاخه مرحله اولیه مدیریت سرمایه؛ مبنای شاخه مستقل بعدی |
+| `feature/capital-management-standalone` | ایجاد شد | شاخه مستقل جدید برای فایل صفحه مدیریت سرمایه؛ از feature/capital-management-module منشعب شده است |
 
 ## قابلیت‌های برنامه
 | قابلیت | فایل صفحه مستقل | شاخه اختصاصی جدید | وضعیت |
 |---|---|---|---|
-| مدیریت سرمایه | `lib/features/account_management/screens/capital_management_page.dart` | `feature/capital-management-module` | در حال بررسی و تکمیل |
+| مدیریت سرمایه | `lib/features/account_management/screens/capital_management_module_page.dart` | `feature/capital-management-standalone` | فایل مستقل صفحه ایجاد شد؛ هنوز به مسیریابی برنامه متصل و تست نشده است |
 | مدیریت حساب | نیازمند تعیین/تثبیت فایل نهایی | در انتظار | شروع نشده |
 | مدیریت تارگت | نیازمند تعیین/تثبیت فایل نهایی | در انتظار | شروع نشده |
 | مدیریت معاملات | نیازمند تعیین/تثبیت فایل نهایی | در انتظار | شروع نشده |
@@ -59,6 +60,7 @@
 |---|---|---|---|
 | 2026-12-11 | `feature/capital-management-module` | ایجاد شاخه از `feature/trade-management-complete` | انجام شد |
 | 2026-12-11 | `feature/capital-management-module` | ایجاد این دفترچه آدرس نسخه‌ای | انجام شد |
+| 2026-12-11 | `feature/capital-management-standalone` | ایجاد فایل `lib/features/account_management/screens/capital_management_module_page.dart` با صفحه مستقل مدیریت سرمایه | انجام شد؛ اتصال و آزمون باقی است |
 
 ## مواردی که پیش از تکمیل مدیریت سرمایه باید بررسی شوند
 - سازگاری کلیدهای خلاصه سرمایه بین Repository و صفحه.
