@@ -20,11 +20,13 @@ class MarketSymbolAutocomplete extends StatefulWidget {
 class _MarketSymbolAutocompleteState extends State<MarketSymbolAutocomplete> {
   final _focusNode = FocusNode();
   final _repository = MarketSymbolsRepository();
+  final _lbankService = LBankFuturesService();
   bool _attemptedInitialSync = false;
 
   @override
   void dispose() {
     _focusNode.dispose();
+    _lbankService.dispose();
     super.dispose();
   }
 
@@ -42,7 +44,7 @@ class _MarketSymbolAutocompleteState extends State<MarketSymbolAutocomplete> {
       if (matches.isEmpty && !_attemptedInitialSync) {
         _attemptedInitialSync = true;
         try {
-          final snapshot = await LBankFuturesService.fetchAll();
+          final snapshot = await _lbankService.fetchAll();
           await _repository.saveSnapshot(snapshot);
           matches = await _repository.searchSymbols(query);
         } catch (_) {
