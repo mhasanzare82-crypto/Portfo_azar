@@ -70,6 +70,17 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
     }
   }
 
+  List<Map<String, dynamic>> _requestLogFor(MarketProviderAdapter provider) {
+    if (provider is HttpMarketProviderAdapter) {
+      return List<Map<String, dynamic>>.from(provider.requestDiagnostics);
+    }
+    if (provider.id == 'lbank') {
+      final request = LBankMarketService.instance.lastRestDiagnostic;
+      return request == null ? const [] : [request];
+    }
+    return const [];
+  }
+
   Future<Map<String, dynamic>> _testProvider(MarketProviderAdapter provider) async {
     final watch = Stopwatch()..start();
     final started = DateTime.now().toUtc();
@@ -112,7 +123,7 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
         'invalidTimestampCount': invalidTimestamp,
         'sampleQuotes': sample,
         'endpoints': _endpoints[provider.id] ?? const [],
-        'requests': provider is HttpMarketProviderAdapter ? List<Map<String, dynamic>>.from(provider.requestDiagnostics) : const [],
+        'requests': _requestLogFor(provider),
         'error': quotes.isEmpty ? 'Provider returned zero valid quotes.' : null,
       };
     } catch (error) {
