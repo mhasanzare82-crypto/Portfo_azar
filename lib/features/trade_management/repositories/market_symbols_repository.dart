@@ -50,8 +50,7 @@ class MarketSymbolsRepository {
       _table,
       where: 'is_active = 1 AND symbol LIKE ?',
       whereArgs: ['%$q%'],
-      orderBy: 'CASE WHEN symbol = ? THEN 0 ELSE 1 END, symbol ASC',
-      whereArgs: null,
+      orderBy: "CASE WHEN symbol = '$q' THEN 0 ELSE 1 END, symbol ASC",
       limit: limit,
     );
     return rows.map((row) => MarketSymbol.fromMap(row)).toList(growable: false);
