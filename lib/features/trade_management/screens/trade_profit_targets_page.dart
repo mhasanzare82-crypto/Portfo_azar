@@ -33,7 +33,7 @@ class _TradeProfitTargetsPageState extends State<TradeProfitTargetsPage> {
     final result = await showDialog<double?>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('تارگت سود undefined'),
+        title: Text('تارگت سود ${trade.assetSymbol}'),
         content: TextField(
           controller: controller,
           autofocus: true,
