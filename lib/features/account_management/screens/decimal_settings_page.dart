@@ -119,27 +119,6 @@ class _DecimalSettingsPageState extends State<DecimalSettingsPage> {
                 ),
               )),
               const SizedBox(height: 8),
-              const Divider(),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('نمایش اعداد با فونت فارسی'),
-                subtitle: const Text('تبدیل رقم‌های 0 تا 9 به ۰ تا ۹ در نمایش اعداد'),
-                value: _store.persianDigits,
-                onChanged: (value) async {
-                  await _store.setPersianDigits(value);
-                  if (mounted) setState(() {});
-                },
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('جداکننده سه‌رقمی اعداد'),
-                subtitle: const Text('نمایش جداکننده ویرگول برای گروه‌های سه‌رقمی؛ مانند 1,234,567'),
-                value: _store.thousandsSeparator,
-                onChanged: (value) async {
-                  await _store.setThousandsSeparator(value);
-                  if (mounted) setState(() {});
-                },
-              ),
             ],
           ),
   );
