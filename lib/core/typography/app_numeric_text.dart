@@ -43,3 +43,39 @@ class AppNumericText extends StatelessWidget {
     );
   }
 }
+
+
+/// Renders Latin labels and market symbols with the independent English font.
+class AppEnglishText extends StatelessWidget {
+  final String data;
+  final TextStyle? style;
+  final TextAlign? textAlign;
+  final int? maxLines;
+  final TextOverflow? overflow;
+
+  const AppEnglishText(
+    this.data, {
+    super.key,
+    this.style,
+    this.textAlign,
+    this.maxLines,
+    this.overflow,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = TypographySettings.instance;
+    return Text(
+      data,
+      textDirection: TextDirection.ltr,
+      textAlign: textAlign,
+      maxLines: maxLines,
+      overflow: overflow,
+      textScaler: TextScaler.noScaling,
+      style: TextStyle(
+        fontFamily: settings.englishFontFamily,
+        fontSize: settings.numberSize,
+      ).merge(style),
+    );
+  }
+}
