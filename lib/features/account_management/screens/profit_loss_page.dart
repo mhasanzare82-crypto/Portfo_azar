@@ -1,3 +1,4 @@
+import '../../../core/number_formatting/number_format_settings.dart';
 import 'package:flutter/material.dart';
 
 import '../repositories/profit_loss_repository.dart';
