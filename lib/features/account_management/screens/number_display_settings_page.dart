@@ -55,8 +55,9 @@ class _NumberDisplaySettingsPageState extends State<NumberDisplaySettingsPage> {
               Card(
                 child: SwitchListTile(
                   title: const Text('جداکننده سه‌رقمی اعداد'),
-                  subtitle: const Text(
-                    'گروه‌بندی سه‌رقمی اعداد؛ برای نمونه 1,234,567',
+                  subtitle: Text(
+                    'وضعیت: ${_store.thousandsSeparator ? 'فعال' : 'غیرفعال'}'
+                    '  •  نمونه: 1,234,567',
                   ),
                   value: _store.thousandsSeparator,
                   onChanged: _setThousandsSeparator,
