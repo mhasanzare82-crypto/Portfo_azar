@@ -3,6 +3,7 @@ name: Build Android APK
 on:
   push:
     branches:
+      - main
       - feature/account-management-integrated
       - feature/trade-management-complete
       - feature/trade-profit-targets-standalone
@@ -56,4 +57,3 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
-
