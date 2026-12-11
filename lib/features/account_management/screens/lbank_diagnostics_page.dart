@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
-import '../../../trade_management/repositories/market_symbols_repository.dart';
-import '../../../trade_management/services/lbank_futures_service.dart';
+import '../../trade_management/repositories/market_symbols_repository.dart';
+import '../../trade_management/services/lbank_futures_service.dart';
 
 enum _CheckState { waiting, running, success, failed, skipped }
 
@@ -82,6 +82,7 @@ class _LBankDiagnosticsPageState extends State<LBankDiagnosticsPage> {
     }
 
     try {
+      try {
       await executeStep(0, () async {
         // Any HTTP response (including 403/404) proves DNS resolution and TLS
         // connection succeeded; the market endpoint itself is tested next.
@@ -155,6 +156,9 @@ class _LBankDiagnosticsPageState extends State<LBankDiagnosticsPage> {
       }
       return 'خواندن موفق: ${stored.symbol} = ${stored.lastPrice}.';
     });
+      } catch (_) {
+        // The failed step already contains the original exception; retain it in the report.
+      }
 
     if (mounted) {
       setState(() {
