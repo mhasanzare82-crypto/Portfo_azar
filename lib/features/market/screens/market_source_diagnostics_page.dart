@@ -116,7 +116,7 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
     } catch (error) {
       watch.stop();
       final message = _redact(error.toString(), _gateway.apiKeyFor(provider.id));
-      final status = RegExp(r'HTTP\\s+(\\d{3})', caseSensitive: false).firstMatch(message)?.group(1);
+      final status = RegExp(r'HTTP\s+(\d{3})', caseSensitive: false).firstMatch(message)?.group(1);
       return {
         'providerId': provider.id,
         'providerName': provider.name,
@@ -138,7 +138,7 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
   String _redact(String message, String apiKey) {
     var safe = message;
     if (apiKey.trim().isNotEmpty) safe = safe.replaceAll(apiKey.trim(), '[REDACTED_API_KEY]');
-    safe = safe.replaceAll(RegExp(r'(?i)(authorization|x-cmc_pro_api_key|apikey)\\s*[:=]\\s*[^,;\\s]+'), r'$1=[REDACTED]');
+    safe = safe.replaceAll(RegExp(r'(?i)(authorization|x-cmc_pro_api_key|apikey)\s*[:=]\s*[^,;\s]+'), r'$1=[REDACTED]');
     return safe.length > 1600 ? '${safe.substring(0, 1600)}…[TRUNCATED]' : safe;
   }
 
@@ -147,7 +147,7 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
     if (value.contains('timeout')) return 'timeout';
     if (value.contains('socket') || value.contains('host lookup') ||
         value.contains('connection') || value.contains('failed host')) return 'network_or_dns';
-    if (RegExp(r'http\\s+\\d{3}').hasMatch(value)) return 'http_error';
+    if (RegExp(r'http\s+\d{3}').hasMatch(value)) return 'http_error';
     if (value.contains('api error') || value.contains('retcode') ||
         value.contains('unauthorized') || value.contains('forbidden')) return 'api_error';
     if (value.contains('format') || value.contains('type') ||
