@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portfo_azar/features/market/models/market_quote.dart';
+import 'package:portfo_azar/features/market/models/lbank_ticker.dart';
 import 'package:portfo_azar/features/market/providers/market_provider_adapters.dart';
 
 void main() {

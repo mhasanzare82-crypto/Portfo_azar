@@ -30,20 +30,29 @@ class LBankTicker {
   }
 
   factory LBankTicker.fromRest(Map<String, dynamic> json) {
-    final rawTime = int.tryParse(json['ts']?.toString() ?? '');
+    // tickers-full uses compact keys (s/t/c/m/i/p/h/l/v/f);
+    // the older tickers endpoint used expanded names.
+    final rawTime = int.tryParse((json['t'] ?? json['ts'])?.toString() ?? '');
+    final timestampMs = rawTime == null
+        ? DateTime.now().millisecondsSinceEpoch
+        : rawTime >= 1000000000000000000
+            ? rawTime ~/ 1000000
+            : rawTime >= 1000000000000000
+                ? rawTime ~/ 1000
+                : rawTime >= 100000000000
+                    ? rawTime
+                    : rawTime * 1000;
     return LBankTicker(
-      symbol: (json['symbol'] ?? '').toString().toUpperCase(),
-      lastPrice: _number(json['lastPrice']) ?? 0,
-      markPrice: _number(json['markPrice']),
-      indexPrice: _number(json['indexPrice']),
-      change24h: _number(json['price24hPcnt']),
-      high24h: _number(json['highestPrice24']),
-      low24h: _number(json['lowestPrice24']),
-      volume24h: _number(json['volume24']),
-      fundingRate: _number(json['fundingRate']),
-      updatedAt: DateTime.fromMillisecondsSinceEpoch(
-        rawTime ?? DateTime.now().millisecondsSinceEpoch,
-      ),
+      symbol: (json['s'] ?? json['symbol'] ?? '').toString().toUpperCase(),
+      lastPrice: _number(json['c'] ?? json['lastPrice']) ?? 0,
+      markPrice: _number(json['m'] ?? json['markPrice']),
+      indexPrice: _number(json['i'] ?? json['indexPrice']),
+      change24h: _number(json['p'] ?? json['price24hPcnt']),
+      high24h: _number(json['h'] ?? json['highestPrice24']),
+      low24h: _number(json['l'] ?? json['lowestPrice24']),
+      volume24h: _number(json['v'] ?? json['volume24']),
+      fundingRate: _number(json['f'] ?? json['fundingRate']),
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(timestampMs, isUtc: true),
     );
   }
 
