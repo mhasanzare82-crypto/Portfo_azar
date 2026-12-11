@@ -25,9 +25,9 @@ class TypographySettings extends ChangeNotifier {
       where: 'setting_key IN (?, ?, ?, ?, ?)',
       whereArgs: const ['typography_text_size','typography_number_size','typography_symbol_size','typography_text_font','typography_number_font']);
     final values = <String,String>{for(final row in rows) row['setting_key'] as String: row['setting_value'] as String};
-    _textSize = (double.tryParse(values['typography_text_size'] ?? '') ?? 15).clamp(12,24);
-    _numberSize = (double.tryParse(values['typography_number_size'] ?? '') ?? 16).clamp(12,30);
-    _symbolSize = (double.tryParse(values['typography_symbol_size'] ?? '') ?? 22).clamp(12,40);
+    _textSize = (double.tryParse(values['typography_text_size'] ?? '') ?? 15).clamp(12,24).toDouble();
+    _numberSize = (double.tryParse(values['typography_number_size'] ?? '') ?? 16).clamp(12,30).toDouble();
+    _symbolSize = (double.tryParse(values['typography_symbol_size'] ?? '') ?? 22).clamp(12,40).toDouble();
     _textFont = _validFont(values['typography_text_font'],'Vazirmatn');
     _numberFont = _validFont(values['typography_number_font'],'Roboto');
     _loaded = true;
