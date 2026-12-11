@@ -248,7 +248,7 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
                 const SizedBox(height: 12),
                 Card(
                   child: ListTile(
-                    leading: const Icon(Icons.candlestick_chart_outlined),
+                    leading: const Icon(Icons.show_chart),
                     title: const Text('بازارها'),
                     subtitle: const Text('قیمت لحظه‌ای تمام قراردادهای Futures در LBank'),
                     trailing: const Icon(Icons.chevron_left),
