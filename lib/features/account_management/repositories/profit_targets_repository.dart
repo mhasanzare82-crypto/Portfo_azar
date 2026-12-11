@@ -1,4 +1,8 @@
 import '../../../database/app_database.dart';
+import '../../../core/live_price_settings_store.dart';
+import '../../trade_management/services/live_prices_service.dart';
+import '../../trade_management/calculators/pnl_calculator.dart';
+import '../../trade_management/models/trade.dart';
 import '../calculators/profit_targets_calculator.dart';
 
 class ProfitTargetsRepository {
@@ -41,11 +45,38 @@ class ProfitTargetsRepository {
       if (!exitTime.isBefore(monthStart) && exitTime.isBefore(nextMonth)) monthPnl += pnl;
     }
 
+    final openRows = await db.query('trades', where: 'trade_status = ?', whereArgs: ['open']);
+    final openSymbols = openRows
+        .map((row) => row['asset_symbol']?.toString().trim().toUpperCase() ?? '')
+        .where((symbol) => symbol.isNotEmpty)
+        .toSet();
+    var floatingPnl = 0.0;
+    var openMargin = 0.0;
+    if (openSymbols.isNotEmpty) {
+      await LivePriceSettingsStore.instance.load();
+      try {
+        final prices = await LivePricesService.fetch(openSymbols);
+        for (final row in openRows) {
+          final symbol = row['asset_symbol']?.toString().trim().toUpperCase() ?? '';
+          final price = prices[symbol];
+          if (price == null || price <= 0) continue;
+          final trade = Trade.fromMap(row);
+          floatingPnl += PnlCalculator.netPnl(trade, price);
+          openMargin += trade.marginAmount;
+        }
+      } catch (_) {
+        // Keep the live floating summary at zero if LBank is unavailable.
+      }
+    }
+    final floatingRoi = openMargin > 0 ? floatingPnl / openMargin * 100 : 0.0;
+
     final dailyAmount = ProfitTargetsCalculator.targetAmount(initialBalance: initialBalance, targetPercent: dailyPercent);
     final weeklyAmount = ProfitTargetsCalculator.targetAmount(initialBalance: initialBalance, targetPercent: weeklyPercent);
     final monthlyAmount = ProfitTargetsCalculator.targetAmount(initialBalance: initialBalance, targetPercent: monthlyPercent);
     return {
       'initial_balance': initialBalance,
+      'open_floating_pnl': floatingPnl,
+      'open_floating_roi_percent': floatingRoi,
       'daily_target_percent': dailyPercent, 'weekly_target_percent': weeklyPercent, 'monthly_target_percent': monthlyPercent,
       'daily_target_amount': dailyAmount, 'weekly_target_amount': weeklyAmount, 'monthly_target_amount': monthlyAmount,
       'today_pnl': todayPnl, 'week_pnl': weekPnl, 'month_pnl': monthPnl,
