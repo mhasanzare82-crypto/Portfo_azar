@@ -164,7 +164,7 @@ class CoinMarketCapAdapter extends HttpMarketProviderAdapter {
       final symbol = (row['symbol'] ?? '').toString().toUpperCase();
       final usd = row['quote'] is Map ? (row['quote']['USD'] as Map? ?? {}) : {};
       if (symbol.isEmpty || counts[symbol] != 1) continue;
-      final q = quote(symbol: '${symbol}USD', quoteAsset: 'USDT', price: usd['price'], raw: Map<String, dynamic>.from(row),
+      final q = quote(symbol: '${symbol}USD', quoteAsset: 'USD', price: usd['price'], raw: Map<String, dynamic>.from(row),
         updatedAt: usd['last_updated'] ?? row['last_updated'], change1h: usd['percent_change_1h'], change24h: usd['percent_change_24h'],
         volume24h: usd['volume_24h'], marketCap: usd['market_cap']);
       if (q != null) out.add(q);
