@@ -26,6 +26,7 @@ class LBankMarketService extends ChangeNotifier {
   Timer? _reconnectTimer;
   bool _disposed = false;
   bool _loading = false;
+  Future<void>? _initialization;
   bool _connecting = false;
   int _reconnectAttempt = 0;
   String? _lastError;
@@ -40,12 +41,21 @@ class LBankMarketService extends ChangeNotifier {
 
   LBankTicker? tickerFor(String symbol) => _tickers[symbol.trim().toUpperCase()];
 
-  Future<void> initialize({bool forceRefresh = false}) async {
-    if (_loading) return;
+  Future<void> initialize({bool forceRefresh = false}) {
+    // All screens and the unified gateway share one in-flight REST bootstrap.
+    if (_loading && _initialization != null) return _initialization!;
     if (!forceRefresh && _symbols.isNotEmpty) {
       if (_channel == null) _connect();
-      return;
+      return Future<void>.value();
     }
+    final future = _initializeInternal();
+    _initialization = future;
+    return future.whenComplete(() {
+      if (identical(_initialization, future)) _initialization = null;
+    });
+  }
+
+  Future<void> _initializeInternal() async {
     _loading = true;
     _state = LBankConnectionState.loading;
     _lastError = null;
