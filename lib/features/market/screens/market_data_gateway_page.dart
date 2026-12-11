@@ -196,7 +196,9 @@ class _MarketDataGatewayPageState extends State<MarketDataGatewayPage> {
                   ...all.take(300).map((quote) => ListTile(
                     dense: true,
                     title: Text('${quote.symbol} · ${quote.providerName}'),
-                    subtitle: Text('${quote.priceKind} · ${quote.updatedAt.toLocal()}'),
+                    subtitle: Text(quote.updatedAt == null
+                      ? 'زمان منبع در پاسخ API موجود نبود · دریافت محلی: ${quote.receivedAt.toLocal()}'
+                      : '${quote.priceKind} · زمان منبع: ${quote.updatedAt!.toLocal()}'),
                     trailing: Text(
                       _price(quote.price),
                       style: const TextStyle(fontWeight: FontWeight.w600),
