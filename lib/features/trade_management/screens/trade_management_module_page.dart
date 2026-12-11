@@ -39,6 +39,13 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
       final values=await Future.wait([_repo.getOpenTrades(),_repo.getClosedTrades()]);
       if(!mounted)return;
       setState(() { _open=values[0]; _closed=values[1]; _loading=false; });
+      // Show the last persisted quotes immediately, even before the next network response.
+      try {
+        final cached=await _marketRepository.getPrices(_open.map((trade)=>trade.assetSymbol));
+        if(mounted && cached.isNotEmpty) setState(()=>_livePrices.addAll(cached));
+      } catch (_) {
+        // A missing local cache must not prevent the trade list from loading.
+      }
       unawaited(_refreshPrices());
     } catch(e){if(mounted)setState(()=>_loading=false);_message('بارگذاری معاملات ناموفق بود: $e',true);}
   }
