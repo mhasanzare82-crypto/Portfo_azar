@@ -22,7 +22,7 @@ abstract class HttpMarketProviderAdapter implements MarketProviderAdapter {
       ...headers,
     }).timeout(const Duration(seconds: 35));
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception('$name HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length.clamp(0, 220))}');
+      throw Exception('$name HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length.clamp(0, 220).toInt())}');
     }
     final decoded = jsonDecode(response.body);
     if (decoded is Map && decoded['error'] is List && (decoded['error'] as List).isNotEmpty) {
@@ -104,7 +104,7 @@ class BiQuoteAdapter extends HttpMarketProviderAdapter {
     final output = <MarketQuote>[];
     for (var i = 0; i < symbols.length; i += 80) {
       final batch = symbols.skip(i).take(80);
-      final uri = Uri.https('biquote.io', '/api/latest', {'symbols': batch.toList()});
+      final uri = Uri.https('biquote.io', '/api/latest', {'symbols': batch.join(',')});
       final data = await getJson(uri.toString());
       final ticks = data is List ? data : (data is Map ? (data['data'] ?? data['items'] ?? data['ticks'] ?? []) : []);
       if (ticks is! List) continue;
@@ -134,7 +134,7 @@ class LBankAdapter implements MarketProviderAdapter {
   Future<List<MarketQuote>> fetch({String? apiKey}) async {
     final service = LBankMarketService.instance;
     await service.initialize(forceRefresh: service.symbols.isEmpty);
-    if (service.symbols.isEmpty && service.lastError != null) throw Exception(service.lastError);
+    if (service.symbols.isEmpty) throw Exception(service.lastError ?? 'LBank returned no futures symbols');
     return service.tickers.values.where((t) => t.lastPrice > 0).map((t) =>
       MarketQuote.fromValues(
         providerId: id, providerName: name, symbol: t.symbol, quoteAsset: 'USDT',
@@ -247,7 +247,7 @@ class OkxAdapter extends HttpMarketProviderAdapter {
       for (final item in rows.whereType<Map>()) {
         final row = Map<String, dynamic>.from(item);
         final instrument = (row['instId'] ?? '').toString();
-        final symbol = instrument.replaceAll('-', '').replaceAll('-SWAP', '');
+        final symbol = instrument.replaceAll('-SWAP', '').replaceAll('-', '');
         final q = quote(symbol: symbol, price: row['last'], raw: row, quoteAsset: symbol.endsWith('USDT') ? 'USDT' : null,
           high24h: row['high24h'], low24h: row['low24h'], volume24h: row['volCcy24h'], updatedAt: row['ts']);
         if (q != null) out.add(q);
