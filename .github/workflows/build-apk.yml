@@ -12,6 +12,7 @@ on:
       - 'lib/**'
       - 'android/**'
       - 'pubspec.yaml'
+      - 'app_name.txt'
       - 'pubspec.lock'
       - 'test/**'
   workflow_dispatch:
