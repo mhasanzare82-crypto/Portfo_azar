@@ -7,6 +7,7 @@ on:
       - feature/trade-management-complete
       - feature/per-field-decimal-settings
       - feature/lbank-linear-perpetual-prices
+      - Feature/lbank-perpetual-price
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
