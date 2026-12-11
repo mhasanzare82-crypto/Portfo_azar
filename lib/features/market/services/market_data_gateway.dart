@@ -191,7 +191,7 @@ class MarketDataGateway extends ChangeNotifier {
         message.contains('socket') ||
         message.contains('connection') ||
         message.contains('http 429') ||
-        RegExp(r'http 5\\d\\d').hasMatch(message);
+        RegExp(r'http 5\d\d').hasMatch(message);
   }
 
   Future<List<MarketQuote>> _fetchWithRetry(MarketProviderAdapter provider) async {
