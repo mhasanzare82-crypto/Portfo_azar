@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../database/app_database.dart';
@@ -94,7 +94,7 @@ class TypographySettings extends ChangeNotifier {
   }
 
   Future<void> _registerFont(String family, Uint8List bytes) async {
-    final loader = ui.FontLoader(family);
+    final loader = FontLoader(family);
     loader.addFont(Future<ByteData>.value(ByteData.sublistView(bytes)));
     await loader.load();
   }
