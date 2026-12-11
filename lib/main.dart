@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'database/app_database.dart';
 import 'core/number_formatting/number_format_settings.dart';
+import 'core/market_data/market_data_service.dart';
 import 'features/account_management/screens/account_management_page.dart';
 
 Future<void> main() async {
@@ -15,6 +18,7 @@ Future<void> main() async {
   }
   await AppDatabase.instance.database;
   await NumberFormatSettings.instance.load();
+  unawaited(MarketDataService.instance.initialize());
   runApp(const PortfoAzarApp());
 }
 
