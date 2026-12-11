@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../../../database/app_database.dart';
 import '../models/market_quote.dart';
@@ -131,7 +132,7 @@ class MarketDataGateway extends ChangeNotifier {
         }
       }
       final interval = int.tryParse(data['refreshIntervalSeconds']?.toString() ?? '');
-      if (interval != null) _refreshIntervalSeconds = interval.clamp(5, 3600);
+      if (interval != null) _refreshIntervalSeconds = interval.clamp(5, 3600).toInt();
     } catch (_) {
       // Invalid saved settings are ignored; provider defaults remain usable.
     }
@@ -175,7 +176,7 @@ class MarketDataGateway extends ChangeNotifier {
   }
 
   Future<void> setRefreshInterval(int seconds) async {
-    _refreshIntervalSeconds = seconds.clamp(5, 3600);
+    _refreshIntervalSeconds = seconds.clamp(5, 3600).toInt();
     await _saveSettings();
     _scheduleNext();
     notifyListeners();
