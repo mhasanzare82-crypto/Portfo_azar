@@ -337,7 +337,7 @@ class KrakenAdapter extends HttpMarketProviderAdapter {
         final last = (row['c'] as List?)?.first;
         final q = quote(symbol: alt, price: last, raw: row, quoteAsset: alt.endsWith('USD') ? 'USD' : null,
           high24h: (row['h'] as List?)?.last, low24h: (row['l'] as List?)?.last,
-          volume24h: (row['v'] as List?)?.last, updatedAt: DateTime.now().toUtc());
+          volume24h: (row['v'] as List?)?.last, updatedAt: null);
         if (q != null) out.add(q);
       }
     }
