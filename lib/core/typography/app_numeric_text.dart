@@ -10,12 +10,31 @@ class AppNumericText extends StatelessWidget {
   final TextDirection? textDirection;
   final int? maxLines;
   final TextOverflow? overflow;
-  const AppNumericText(this.data,{super.key,this.style,this.textAlign,this.textDirection,this.maxLines,this.overflow});
+
+  const AppNumericText(
+    this.data, {
+    super.key,
+    this.style,
+    this.textAlign,
+    this.textDirection,
+    this.maxLines,
+    this.overflow,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final settings=TypographySettings.instance;
-    return Text(data,textAlign:textAlign,textDirection:textDirection,maxLines:maxLines,overflow:overflow,
-      style:GoogleFonts.getFont(settings.numberFont,fontSize:settings.numberSize).merge(style));
+    final settings = TypographySettings.instance;
+    return Text(
+      data,
+      textAlign: textAlign,
+      textDirection: textDirection,
+      textScaler: TextScaler.noScaling,
+      maxLines: maxLines,
+      overflow: overflow,
+      style: GoogleFonts.getFont(
+        settings.numberFont,
+        fontSize: settings.numberSize,
+      ).merge(style),
+    );
   }
 }
