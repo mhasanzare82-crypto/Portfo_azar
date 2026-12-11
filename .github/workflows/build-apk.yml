@@ -8,6 +8,9 @@ on:
       - feature/trade-management-complete
       - feature/lbank-futures-market-cache
       - feature/lbank-price
+      - feature/multi-source-market-data
+      - fix/lbank-timestamp-market-feed
+      - feature/market-source-diagnostics
       - lbank-price-live
       - setting
       - feature/trade-profit-targets-standalone
@@ -23,6 +26,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/multi-source-market-data
 
 permissions:
   contents: read

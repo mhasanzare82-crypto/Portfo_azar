@@ -9,6 +9,7 @@ import 'settings_page.dart';
 import 'profit_loss_page.dart';
 import '../../../features/trade_management/screens/trade_management_page.dart';
 import '../../../features/market/screens/lbank_markets_page.dart';
+import '../../../features/market/screens/market_data_gateway_page.dart';
 
 class AccountManagementPage extends StatefulWidget {
   const AccountManagementPage({super.key});
@@ -256,6 +257,20 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
                     onTap: () async {
                       await Navigator.push(context, MaterialPageRoute(
                         builder: (_) => const LBankMarketsPage(),
+                      ));
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.cloud_sync_outlined),
+                    title: const Text('درگاه یکپارچه قیمت بازار'),
+                    subtitle: const Text('دریافت مستقل قیمت از ۱۱ منبع و بررسی وضعیت اتصال هر منبع'),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () async {
+                      await Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => const MarketDataGatewayPage(),
                       ));
                     },
                   ),

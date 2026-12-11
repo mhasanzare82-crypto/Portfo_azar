@@ -5,6 +5,9 @@ on:
     branches:
       - main
       - feature/lbank-price
+      - feature/multi-source-market-data
+      - fix/lbank-timestamp-market-feed
+      - feature/market-source-diagnostics
     paths:
       - '.github/workflows/preview-web.yml'
       - 'lib/**'

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/number_formatting/number_format_settings.dart';
 import '../../project_address_book/screens/project_address_book_page.dart';
+import '../../../features/market/screens/market_data_gateway_page.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -58,6 +59,14 @@ class _SettingsPageState extends State<SettingsPage> {
           onChanged: _saving ? null : (value) => _save(persian: value),
         ),
         if (_saving) const LinearProgressIndicator(),
+        const Divider(),
+        ListTile(
+          leading: const Icon(Icons.cloud_sync_outlined),
+          title: const Text('منابع دریافت قیمت'),
+          subtitle: const Text('مدیریت ۱۱ منبع، کلیدهای API و فاصله به‌روزرسانی'),
+          trailing: const Icon(Icons.chevron_left),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MarketDataGatewayPage())),
+        ),
         const Divider(),
         ListTile(
           leading: const Icon(Icons.account_tree_outlined),

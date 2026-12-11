@@ -6,6 +6,7 @@ import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
 import 'trade_details_page.dart';
 import 'trade_setup_page.dart';
+import '../../market/services/lbank_market_service.dart';
 
 class TradeManagementModulePage extends StatefulWidget {
   const TradeManagementModulePage({super.key, this.initialTabIndex = 0, this.showTabs = true, this.showFab = true, this.openNewTradeOnStart = false, this.pageTitle = 'مدیریت معاملات'});
@@ -151,12 +152,86 @@ class _TradeFormDialog extends StatefulWidget {
 class _TradeFormDialogState extends State<_TradeFormDialog> {
   final _symbol=TextEditingController(text:'GOLDUSDT'),_time=TextEditingController(text:'15m'),_margin=TextEditingController(),_lev=TextEditingController(text:'1'),_entry=TextEditingController(),_stop=TextEditingController(),_target=TextEditingController(),_fee=TextEditingController(text:'0'),_rate=TextEditingController(text:'0'),_setup=TextEditingController(),_reason=TextEditingController(),_motivation=TextEditingController(),_scenario=TextEditingController();
   TradeDirection _direction=TradeDirection.long;TradeType _type=TradeType.scalp;String _marginMode='isolated';
-  @override void dispose(){for(final c in [_symbol,_time,_margin,_lev,_entry,_stop,_target,_fee,_rate,_setup,_reason,_motivation,_scenario]){c.dispose();}super.dispose();}
+  final _market = LBankMarketService.instance;
+  String? _livePriceMessage;
+  double? _livePrice;
+
+  @override
+  void initState() {
+    super.initState();
+    _symbol.addListener(_syncLivePrice);
+    _market.addListener(_syncLivePrice);
+    _market.initialize();
+    _syncLivePrice();
+  }
+
+  @override
+  void dispose(){
+    _symbol.removeListener(_syncLivePrice);
+    _market.removeListener(_syncLivePrice);
+    for(final c in [_symbol,_time,_margin,_lev,_entry,_stop,_target,_fee,_rate,_setup,_reason,_motivation,_scenario]){c.dispose();}
+    super.dispose();
+  }
+
+  void _syncLivePrice() {
+    final symbol = _symbol.text.trim().toUpperCase().replaceAll('/', '').replaceAll('-', '');
+    final ticker = symbol.isEmpty ? null : _market.tickerFor(symbol);
+    final nextPrice = ticker?.lastPrice;
+    final nextMessage = nextPrice != null && nextPrice > 0
+        ? 'قیمت زنده LBank: ${nextPrice}'
+        : _market.lastError != null
+            ? 'خطای دریافت LBank: ${_market.lastError}'
+            : 'در انتظار قیمت زنده LBank برای ${symbol.isEmpty ? 'نماد' : symbol}';
+    if (!mounted) {
+      _livePrice = nextPrice;
+      _livePriceMessage = nextMessage;
+      return;
+    }
+    if (_livePrice != nextPrice || _livePriceMessage != nextMessage) {
+      setState(() {
+        _livePrice = nextPrice;
+        _livePriceMessage = nextMessage;
+        if (nextPrice != null && nextPrice > 0 && _entry.text.trim().isEmpty) {
+          _entry.text = nextPrice.toString();
+        }
+      });
+    }
+  }
+
+  void _useLivePrice() {
+    final price = _livePrice;
+    if (price == null || price <= 0) return;
+    setState(() => _entry.text = price.toString());
+  }
+
   double? _num(TextEditingController c)=>double.tryParse(c.text.trim().replaceAll(',','.'));
   @override Widget build(BuildContext context)=>AlertDialog(
     title:const Text('ثبت معامله جدید'),
     content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
       _field(_symbol,'نماد دارایی'),
+      if (_livePriceMessage != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _livePriceMessage!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: _livePrice != null ? Colors.green : Colors.orange,
+                  ),
+                ),
+              ),
+              if (_livePrice != null)
+                TextButton.icon(
+                  onPressed: _useLivePrice,
+                  icon: const Icon(Icons.price_check, size: 18),
+                  label: const Text('استفاده از قیمت'),
+                ),
+            ],
+          ),
+        ),
       DropdownButtonFormField<TradeDirection>(value:_direction,decoration:const InputDecoration(labelText:'جهت معامله'),items:const[DropdownMenuItem(value:TradeDirection.long,child:Text('لانگ')),DropdownMenuItem(value:TradeDirection.short,child:Text('شورت'))],onChanged:(v)=>setState(()=>_direction=v??TradeDirection.long)),
       DropdownButtonFormField<TradeType>(value:_type,decoration:const InputDecoration(labelText:'نوع معامله'),items:const[DropdownMenuItem(value:TradeType.scalp,child:Text('اسکالپ')),DropdownMenuItem(value:TradeType.day,child:Text('روزانه'))],onChanged:(v)=>setState(()=>_type=v??TradeType.scalp)),
       DropdownButtonFormField<String>(value:_marginMode,decoration:const InputDecoration(labelText:'حالت مارجین'),items:const[DropdownMenuItem(value:'isolated',child:Text('ایزوله')),DropdownMenuItem(value:'cross',child:Text('کراس'))],onChanged:(v)=>setState(()=>_marginMode=v??'isolated')),
