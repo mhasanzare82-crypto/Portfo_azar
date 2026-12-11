@@ -65,13 +65,14 @@ class _CapitalManagementModulePageState
     String key, {
     bool isPnl = false,
     bool highlight = false,
+    bool unavailable = false,
   }) {
     final value = _amount(key);
     return Card(
       child: ListTile(
         title: Text(title),
         trailing: Text(
-          _formatAmount(value),
+          unavailable ? '—' : _formatAmount(value),
           textDirection: TextDirection.ltr,
           style: TextStyle(
             fontSize: highlight ? 19 : 15,
@@ -83,6 +84,9 @@ class _CapitalManagementModulePageState
     );
   }
 
+  bool get _hasOpenTrades =>
+      ((_summary['open_trade_count'] as num?)?.toInt() ?? 0) > 0;
+
   List<String> _listValue(String key) {
     final value = _summary[key];
     if (value is! List) return const [];
@@ -91,20 +95,10 @@ class _CapitalManagementModulePageState
 
   Widget _marketDataStatus() {
     final openCount = (_summary['open_trade_count'] as num?)?.toInt() ?? 0;
-    final isFresh = _summary['price_fresh'] == true;
-    final staleSymbols = _listValue('stale_symbols');
     final missingSymbols = _listValue('missing_symbols');
-
-    final String statusText;
-    if (openCount == 0) {
-      statusText =
-          'در حال حاضر معامله بازی وجود ندارد؛ محاسبه سود شناور به قیمت بازار نیاز ندارد.';
-    } else if (isFresh) {
-      statusText = 'قیمت تمام نمادهای معاملات باز در این نوبت تازه‌سازی شد.';
-    } else {
-      statusText =
-          'دریافت قیمت برخی نمادها ناموفق بود. قیمت قبلی و نماد فاقد قیمت جداگانه مشخص شده‌اند.';
-    }
+    final statusText = openCount == 0
+        ? 'در حال حاضر معامله بازی وجود ندارد.'
+        : 'قیمت زنده در برنامه غیرفعال است؛ سود و زیان شناور محاسبه نمی‌شود و در سرمایه فعلی لحاظ نشده است.';
 
     return Card(
       child: Padding(
@@ -118,29 +112,9 @@ class _CapitalManagementModulePageState
             ),
             const SizedBox(height: 8),
             Text(statusText),
-            if (staleSymbols.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text('قیمت قدیمی: ' + staleSymbols.join('، ')),
-            ],
             if (missingSymbols.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('قیمت در دسترس نیست: ' + missingSymbols.join('، ')),
-            ],
-            if (_summary['price_error'] != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'خطای منبع قیمت: ' + _summary['price_error'].toString(),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-            if (_summary['prices_updated_at'] != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'آخرین دریافت موفق: ' +
-                    _summary['prices_updated_at'].toString(),
-                textDirection: TextDirection.ltr,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              Text('نمادهای فاقد قیمت زنده: ' + missingSymbols.join('، ')),
             ],
           ],
         ),
@@ -189,6 +163,7 @@ class _CapitalManagementModulePageState
                     'سود و زیان شناور',
                     'floating_pnl',
                     isPnl: true,
+                    unavailable: _hasOpenTrades,
                   ),
                   _capitalRow(
                     'سرمایه فعلی',
