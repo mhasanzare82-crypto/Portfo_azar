@@ -7,6 +7,7 @@ import 'capital_management_page.dart';
 import 'settings_page.dart';
 import 'profit_loss_page.dart';
 import '../../../features/trade_management/screens/trade_management_page.dart';
+import '../../../features/market/screens/lbank_markets_page.dart';
 
 class AccountManagementPage extends StatefulWidget {
   const AccountManagementPage({super.key});
@@ -240,6 +241,20 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
                     onTap: () async {
                       await Navigator.push(context, MaterialPageRoute(
                         builder: (_) => const TradeManagementPage(),
+                      ));
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.candlestick_chart_outlined),
+                    title: const Text('بازارها'),
+                    subtitle: const Text('قیمت لحظه‌ای تمام قراردادهای Futures در LBank'),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () async {
+                      await Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => const LBankMarketsPage(),
                       ));
                     },
                   ),
