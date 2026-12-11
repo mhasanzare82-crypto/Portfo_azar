@@ -6,6 +6,7 @@ on:
       - main
       - feature/account-management-integrated
       - feature/trade-management-complete
+      - feature/lbank-futures-market-cache
       - feature/trade-profit-targets-standalone
     paths:
       - '.github/workflows/build-apk.yml'
