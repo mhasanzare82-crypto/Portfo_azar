@@ -104,7 +104,8 @@ class BiQuoteAdapter extends HttpMarketProviderAdapter {
     final output = <MarketQuote>[];
     for (var i = 0; i < symbols.length; i += 80) {
       final batch = symbols.skip(i).take(80);
-      final uri = Uri(scheme: 'https', host: 'biquote.io', path: '/api/latest', queryParametersAll: {'symbols': batch});
+      final query = batch.map((symbol) => 'symbols=${Uri.encodeQueryComponent(symbol)}').join('&');
+      final uri = Uri.parse('https://biquote.io/api/latest?$query');
       final data = await getJson(uri.toString());
       final ticks = data is List ? data : (data is Map ? (data['data'] ?? data['items'] ?? data['ticks'] ?? []) : []);
       if (ticks is! List) continue;
