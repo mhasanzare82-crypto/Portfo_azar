@@ -1,121 +1,73 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
-/// Public LBank USDT perpetual market quotes.
+/// Public LBank V3 USDT linear-perpetual ticker service.
 class LivePricesService {
-  static const _endpoint =
-      'https://lbkperp.lbank.com/cfd/openApi/v1/pub/marketData';
+  static const _endpoint = 'https://openapi.lbank.com/api/v3/market/tickers';
+  static const _maxSymbolsPerRequest = 100;
 
+  /// Returns prices keyed by the normalized symbols used by the app.
+  /// Accepts BTCUSDT, BTC/USDT, BTC_USDT, or BTC.
   static Future<Map<String, double>> fetch(Set<String> symbols) async {
-    final wanted = <String, String>{};
-    for (final symbol in symbols) {
-      final normalized = _normalizeSymbol(symbol);
-      if (normalized.isNotEmpty) wanted[normalized] = symbol.trim().toUpperCase();
+    final requested = <String, String>{};
+    for (final raw in symbols) {
+      final original = raw.trim().toUpperCase();
+      if (original.isEmpty) continue;
+      final normalized = _normalizeSymbol(original);
+      if (normalized.isNotEmpty) requested.putIfAbsent(normalized, () => original);
     }
-    if (wanted.isEmpty) return {};
+    if (requested.isEmpty) return <String, double>{};
 
-    final uri = Uri.parse(_endpoint)
-        .replace(queryParameters: const {'productGroup': 'SwapU'});
-    final response = await http.get(
-      uri,
-      headers: const {'Accept': 'application/json'},
-    ).timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw Exception('LBank HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length < 240 ? response.body.length : 240)}');
-    }
-
-    final dynamic decoded;
-    try {
-      decoded = jsonDecode(response.body);
-    } on FormatException {
-      throw const FormatException('پاسخ LBank قالب JSON معتبر ندارد.');
-    }
-
-    final rows = <String, Map<String, dynamic>>{};
-    _collectRows(decoded, rows);
+    final entries = requested.entries.toList(growable: false);
     final output = <String, double>{};
-    for (final entry in wanted.entries) {
-      final row = rows[entry.key];
-      if (row == null) continue;
-      final rawPrice = _readIgnoreCase(row, const [
-        'lastPrice', 'last', 'price', 'close', 'markedPrice', 'markPrice',
-      ]);
-      final price = double.tryParse(rawPrice?.toString().replaceAll(',', '') ?? '');
-      if (price != null && price.isFinite && price > 0) {
-        output[entry.value] = price;
+    for (var start = 0; start < entries.length; start += _maxSymbolsPerRequest) {
+      final end = (start + _maxSymbolsPerRequest < entries.length) ? start + _maxSymbolsPerRequest : entries.length;
+      final batch = entries.sublist(start, end);
+      final response = await http.post(
+        Uri.parse(_endpoint),
+        headers: const {'Accept':'application/json','Content-Type':'application/json'},
+        body: jsonEncode({'category':'linear','symbols':batch.map((entry)=>entry.key).toList(growable:false)}),
+      ).timeout(const Duration(seconds:15));
+
+      if (response.statusCode != 200) {
+        final body = response.body;
+        final excerpt = body.substring(0, body.length < 240 ? body.length : 240);
+        throw Exception('LBank V3 HTTP ' + response.statusCode.toString() + ': ' + excerpt);
+      }
+      final dynamic decoded;
+      try { decoded=jsonDecode(response.body); }
+      on FormatException { throw const FormatException('پاسخ LBank قالب JSON معتبر ندارد.'); }
+      if(decoded is! Map) throw const FormatException('ساختار پاسخ قیمت LBank معتبر نیست.');
+      final code=int.tryParse(decoded['code']?.toString()??'');
+      if(code!=null&&code!=200) {
+        throw Exception('خطای LBank ' + decoded['code'].toString() + ': ' + (decoded['message']??'بدون پیام').toString());
+      }
+      final data=decoded['data'];
+      final rows=data is Map?data['list']:data;
+      if(rows is! List) throw const FormatException('فهرست قیمت‌ها در پاسخ LBank وجود ندارد.');
+
+      for(final item in rows) {
+        if(item is! Map) continue;
+        final row=Map<String,dynamic>.from(item);
+        final symbol=_normalizeSymbol((row['symbol']??row['s']??'').toString());
+        final original=requested[symbol];
+        if(original==null) continue;
+        final rawPrice=row['lastPrice']??row['c']??row['last']??row['price'];
+        final price=double.tryParse(rawPrice?.toString().replaceAll(',','')??'');
+        if(price!=null&&price.isFinite&&price>0) output[original]=price;
       }
     }
-
-    if (output.isEmpty) {
-      final samples = rows.keys.take(8).join(', ');
-      throw FormatException(
-        'LBank پاسخ داد، اما نمادهای درخواستی پیدا نشدند. '
-        'نمادهای نمونه در پاسخ: ${samples.isEmpty ? 'هیچ‌کدام' : samples}',
-      );
+    if(output.isEmpty) {
+      throw FormatException('LBank پاسخ داد، اما برای نمادهای درخواستی قیمت معتبری برنگرداند: ' + requested.values.join(', '));
     }
     return output;
   }
 
-  static void _collectRows(dynamic node, Map<String, Map<String, dynamic>> rows) {
-    if (node is List) {
-      for (final item in node) {
-        _collectRows(item, rows);
-      }
-      return;
-    }
-    if (node is! Map) return;
-
-    final map = <String, dynamic>{};
-    node.forEach((key, value) => map[key.toString()] = value);
-
-    // Some API responses use a map keyed by the trading symbol rather than
-    // including a symbol field inside every ticker object.
-    for (final entry in map.entries) {
-      if (entry.value is Map) {
-        final keyedSymbol = _normalizeSymbol(entry.key);
-        if (keyedSymbol.isNotEmpty) {
-          final keyedRow = <String, dynamic>{};
-          (entry.value as Map).forEach(
-            (key, value) => keyedRow[key.toString()] = value,
-          );
-          rows.putIfAbsent(keyedSymbol, () => keyedRow);
-        }
-      }
-    }
-
-    final rawSymbol = _readIgnoreCase(map, const [
-      'symbol', 's', 'instrument', 'contract', 'contractCode',
-      'instrumentId', 'instId', 'symbolName', 'pair',
-    ]);
-    if (rawSymbol != null) {
-      final symbol = _normalizeSymbol(rawSymbol.toString());
-      if (symbol.isNotEmpty) rows[symbol] = map;
-    }
-
-    // Handles wrappers such as {data: [...]}, {result: [...]}, and nested maps.
-    for (final value in map.values) {
-      if (value is Map || value is List) _collectRows(value, rows);
-    }
-  }
-
-  static dynamic _readIgnoreCase(Map<String, dynamic> map, List<String> keys) {
-    for (final wanted in keys) {
-      for (final entry in map.entries) {
-        if (entry.key.toLowerCase() == wanted.toLowerCase() &&
-            entry.value != null) {
-          return entry.value;
-        }
-      }
-    }
-    return null;
-  }
-
   static String _normalizeSymbol(String value) {
-    var normalized = value.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
-    if (normalized.endsWith('SWAP')) {
-      normalized = normalized.substring(0, normalized.length - 4);
-    }
-    return normalized;
+    var symbol=value.trim().toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'),'');
+    if(symbol.isEmpty)return '';
+    if(symbol.endsWith('SWAP'))symbol=symbol.substring(0,symbol.length-4);
+    if(!symbol.endsWith('USDT'))symbol=symbol + 'USDT';
+    return symbol;
   }
 }
