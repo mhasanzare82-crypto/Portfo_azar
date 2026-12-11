@@ -5,6 +5,7 @@ import '../models/trade.dart';
 import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
 import '../services/live_prices_service.dart';
+import '../../market/services/lbank_polling_settings.dart';
 import 'trade_details_page.dart';
 import 'trade_setup_page.dart';
 
@@ -21,7 +22,8 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
   bool _loading=true;
   final Map<String,double> _livePrices={};
   Timer? _priceTimer;
-  @override void initState(){super.initState();_tabs=TabController(length:3,vsync:this);_load();_refreshPrices();_priceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_refreshPrices());}
+  bool _refreshingPrices = false;
+  @override void initState(){super.initState();_tabs=TabController(length:3,vsync:this);_load();_startPricePolling();}
   @override void dispose(){_priceTimer?.cancel();_tabs.dispose();super.dispose();}
   Future<void> _load() async {
     if(mounted)setState(()=>_loading=true);
@@ -32,10 +34,19 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
       unawaited(_refreshPrices());
     } catch(e){if(mounted)setState(()=>_loading=false);_message('بارگذاری معاملات ناموفق بود: $e',true);}
   }
+  Future<void> _startPricePolling() async {
+    final seconds = await LBankPollingSettings.getIntervalSeconds();
+    if (!mounted) return;
+    _priceTimer?.cancel();
+    _priceTimer = Timer.periodic(Duration(seconds: seconds), (_) => _refreshPrices());
+  }
   Future<void> _refreshPrices() async {
+    if (_refreshingPrices) return;
+    _refreshingPrices = true;
     final symbols=_open.map((t)=>t.assetSymbol.toUpperCase()).toSet();
-    if(symbols.isEmpty)return;
+    if(symbols.isEmpty){_refreshingPrices=false;return;}
     try{final prices=await LivePricesService.fetch(symbols);if(mounted&&prices.isNotEmpty)setState(()=>_livePrices.addAll(prices));}catch(_){/* retain last valid quote */}
+    finally {_refreshingPrices=false;}
   }
   double _floatingPnl()=>_open.fold(0,(sum,t){final price=_livePrices[t.assetSymbol.toUpperCase()];return sum+(price==null?0:PnlCalculator.netPnl(t,price));});
   void _message(String s,[bool error=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:error?Colors.red:null));
