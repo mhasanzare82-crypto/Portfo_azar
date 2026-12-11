@@ -177,7 +177,7 @@ class _MarketTickerTile extends StatelessWidget {
                   change == null ? '—' : '${NumberFormatSettings.instance.formatPercent(change * 100)}',
                   style: TextStyle(
                     color: positive ? Colors.green : Colors.red,
-                    fontSize: 12,
+                    
                   ),
                 ),
               ],
