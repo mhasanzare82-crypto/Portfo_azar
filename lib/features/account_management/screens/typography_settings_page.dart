@@ -26,7 +26,7 @@ class _TypographySettingsPageState extends State<TypographySettingsPage> {
     Card(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[Expanded(child:Text(title,style:Theme.of(context).textTheme.titleMedium)),Text(value.toStringAsFixed(0)+' px',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold))]),
       Text(description,style:Theme.of(context).textTheme.bodySmall),
-      Slider(value:value.clamp(min,max),min:min,max:max,divisions:(max-min).round(),label:value.toStringAsFixed(0)+' px',
+      Slider(value:value.clamp(min,max).toDouble(),min:min,max:max,divisions:(max-min).round(),label:value.toStringAsFixed(0)+' px',
         onChanged:_saving?null:(next)=>setState((){
           if(title=='اندازه نوشته‌ها')_previewTextSize=next;
           if(title=='اندازه اعداد و ارقام')_previewNumberSize=next;
