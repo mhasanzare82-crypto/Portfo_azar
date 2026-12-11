@@ -8,6 +8,7 @@ on:
       - feature/trade-management-complete
       - feature/lbank-futures-market-cache
       - feature/lbank-price
+      - lbank-price-live
       - feature/trade-profit-targets-standalone
     paths:
       - '.github/workflows/build-apk.yml'
@@ -45,8 +46,15 @@ jobs:
           cache: true
       - name: Generate Android platform when missing
         run: |
-          if [ ! -d android ]; then
+          if [ ! -f android/gradlew ]; then
+            if [ -f android/app/src/main/AndroidManifest.xml ]; then
+              cp android/app/src/main/AndroidManifest.xml /tmp/PortfoAndroidManifest.xml
+            fi
+            rm -rf android
             flutter create --platforms=android --project-name portfo_azar .
+            if [ -f /tmp/PortfoAndroidManifest.xml ]; then
+              cp /tmp/PortfoAndroidManifest.xml android/app/src/main/AndroidManifest.xml
+            fi
           fi
       - name: Set Android app display name
         run: |
