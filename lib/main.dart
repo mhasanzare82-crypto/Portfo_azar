@@ -7,6 +7,7 @@ import 'database/app_database.dart';
 import 'core/number_formatting/number_format_settings.dart';
 import 'features/account_management/screens/account_management_page.dart';
 import 'features/market/services/market_data_gateway.dart';
+import 'core/market_data/market_data_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +19,7 @@ Future<void> main() async {
   await AppDatabase.instance.database;
   await NumberFormatSettings.instance.load();
   unawaited(MarketDataGateway.instance.initialize());
+  unawaited(MarketDataService.instance.initialize());
   runApp(const PortfoAzarApp());
 }
 
