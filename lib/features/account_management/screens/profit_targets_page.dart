@@ -71,12 +71,9 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
       if (!mounted) return;
       setState(() {
         _summary = data;
-        _dailyController.text = _format(data['daily_target_percent'] ?? 0, 'daily_target_percent');
-        _dailyEdited = false;
-        _weeklyController.text = _format(data['weekly_target_percent'] ?? 0, 'weekly_target_percent');
-        _weeklyEdited = false;
-        _monthlyController.text = _format(data['monthly_target_percent'] ?? 0, 'monthly_target_percent');
-        _monthlyEdited = false;
+        if (!_dailyEdited) _dailyController.text = _format(data['daily_target_percent'] ?? 0, 'daily_target_percent');
+        if (!_weeklyEdited) _weeklyController.text = _format(data['weekly_target_percent'] ?? 0, 'weekly_target_percent');
+        if (!_monthlyEdited) _monthlyController.text = _format(data['monthly_target_percent'] ?? 0, 'monthly_target_percent');
         _loading = false;
       });
     } catch (error) {
@@ -100,6 +97,9 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
     setState(() => _saving = true);
     try {
       await _repository.saveTargets(dailyPercent: daily, weeklyPercent: weekly, monthlyPercent: monthly);
+      _dailyEdited = false;
+      _weeklyEdited = false;
+      _monthlyEdited = false;
       await _load();
       if (!mounted) return;
       setState(() => _saving = false);
