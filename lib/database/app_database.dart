@@ -11,7 +11,7 @@ class AppDatabase {
     final root = await getDatabasesPath();
     _db = await openDatabase(
       p.join(root, 'portfo_azar.db'),
-      version: 4,
+      version: 5,
       onConfigure: (db) async { await db.execute('PRAGMA foreign_keys = ON'); },
       onCreate: (db, version) async {
         await db.execute(
@@ -21,6 +21,7 @@ class AppDatabase {
           'CREATE TABLE assets (asset_id INTEGER PRIMARY KEY AUTOINCREMENT, asset_symbol TEXT NOT NULL UNIQUE, asset_name TEXT NOT NULL DEFAULT \'\', asset_enabled INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL)',
         );
         await _createTradesSchema(db);
+        await _createProjectAddressBookTable(db);
         await db.insert('assets', {
           'asset_symbol': 'GOLDUSDT',
           'asset_name': 'Gold USDT',
@@ -40,9 +41,25 @@ class AppDatabase {
         if (oldVersion < 4) {
           await _upgradeExtendedTradeSchema(db);
         }
+        if (oldVersion < 5) {
+          await _createProjectAddressBookTable(db);
+        }
       },
     );
     return _db!;
+  }
+
+  Future<void> _createProjectAddressBookTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS project_address_book (
+        branch_name TEXT PRIMARY KEY,
+        feature_name TEXT NOT NULL,
+        status TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        file_paths TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> _createTradesSchema(Database db) async {
