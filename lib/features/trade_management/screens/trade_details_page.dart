@@ -162,7 +162,10 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           if(_notesItems.isEmpty)const Text('یادداشتی برای این نماد ثبت نشده است.'),
           ..._notesItems.map((n)=>Card(child:ListTile(title:Text(n['title']?.toString()??''),subtitle:Text(n['content']?.toString()??'',maxLines:3,overflow:TextOverflow.ellipsis)))),
         ]),
-      ]));
+      ]);
+        },
+      ),
+    );
   }
   String _n(double? v)=>v==null?'—':v.toString();
   Widget _section(String title,List<Widget> children)=>Card(margin:const EdgeInsets.only(bottom:14),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(title,style:Theme.of(context).textTheme.titleMedium),const Divider(),...children])));
