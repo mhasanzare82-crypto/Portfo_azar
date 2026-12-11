@@ -44,7 +44,121 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
   double _value(String key) =>
       (_summary[key] as num?)?.toDouble() ?? 0;
 
-  String _money(double value) => '\$' + value.toStringAsFixed(2);
+  String _money(double value) => '\
+  Color _pnlColor(double value) => value > 0
+      ? Colors.green
+      : value < 0
+          ? Colors.red
+          : Theme.of(context).colorScheme.onSurface;
+
+  Widget _metric(
+    String label,
+    double value, {
+    bool pnl = false,
+    bool emphasis = false,
+    bool unavailable = false,
+  }) =>
+      Card(
+        child: ListTile(
+          title: Text(label),
+          trailing: Text(
+            unavailable ? '—' : _money(value),
+            textDirection: TextDirection.ltr,
+            style: TextStyle(
+              fontWeight: emphasis ? FontWeight.bold : FontWeight.w600,
+              fontSize: emphasis ? 19 : 15,
+              color: pnl ? _pnlColor(value) : null,
+            ),
+          ),
+        ),
+      );
+
+  List<String> _symbols(String key) =>
+      (_summary[key] as List?)?.map((value) => value.toString()).toList() ??
+      const [];
+
+  Widget _priceStatus() {
+    final openCount = (_summary['open_trade_count'] as num?)?.toInt() ?? 0;
+    final missing = _symbols('missing_symbols');
+    final message = openCount == 0
+        ? 'معامله بازی وجود ندارد.'
+        : 'قیمت زنده در برنامه غیرفعال است؛ سود و زیان شناور محاسبه نمی‌شود و در سرمایه فعلی لحاظ نشده است.';
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('وضعیت قیمت‌های بازار',
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(message),
+            if (missing.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('نمادهای فاقد قیمت زنده: ${missing.join(', ')}'),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: const Text('مدیریت سرمایه'),
+          actions: [
+            IconButton(
+              onPressed: _load,
+              icon: const Icon(Icons.refresh),
+              tooltip: 'به‌روزرسانی',
+            ),
+          ],
+        ),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (_error != null)
+                      ListTile(
+                        leading: const Icon(Icons.error_outline,
+                            color: Colors.red),
+                        title: const Text('خطا در دریافت اطلاعات'),
+                        subtitle: Text(_error!),
+                      ),
+                    _metric('سرمایه اولیه', _value('initial_capital')),
+                    _metric('سود و زیان تحقق‌یافته', _value('realized_pnl'),
+                        pnl: true),
+                    _metric(
+                      'سود و زیان شناور معاملات باز',
+                      _value('floating_pnl'),
+                      pnl: true,
+                      unavailable: _hasOpenTrades,
+                    ),
+                    _metric(
+                      'سرمایه فعلی',
+                      _value('current_capital'),
+                      emphasis: true,
+                    ),
+                    const SizedBox(height: 8),
+                    _priceStatus(),
+                    const SizedBox(height: 8),
+                    Text(
+                      'معاملات باز: ${_summary['open_trade_count'] ?? 0}  •  معاملات بسته: ${_summary['closed_trade_count'] ?? 0}',
+                    ),
+                  ],
+                ),
+              ),
+      );
+}
+ + value.toStringAsFixed(2);
+
+  bool get _hasOpenTrades =>
+      ((_summary['open_trade_count'] as num?)?.toInt() ?? 0) > 0;
 
   Color _pnlColor(double value) => value > 0
       ? Colors.green
