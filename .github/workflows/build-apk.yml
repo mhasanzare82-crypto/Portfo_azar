@@ -11,6 +11,7 @@ on:
       - lbank-price-live
       - setting
       - feature/trade-profit-targets-standalone
+      - feature/lbank-signal-trade-rest
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
@@ -51,15 +52,19 @@ jobs:
             if [ -f android/app/src/main/AndroidManifest.xml ]; then
               cp android/app/src/main/AndroidManifest.xml /tmp/PortfoAndroidManifest.xml
             fi
+            if [ -f android/app/src/main/res/values/strings.xml ]; then
+              cp android/app/src/main/res/values/strings.xml /tmp/PortfoAndroidStrings.xml
+            fi
             rm -rf android
             flutter create --platforms=android --project-name portfo_azar .
             if [ -f /tmp/PortfoAndroidManifest.xml ]; then
               cp /tmp/PortfoAndroidManifest.xml android/app/src/main/AndroidManifest.xml
             fi
+            if [ -f /tmp/PortfoAndroidStrings.xml ]; then
+              mkdir -p android/app/src/main/res/values
+              cp /tmp/PortfoAndroidStrings.xml android/app/src/main/res/values/strings.xml
+            fi
           fi
-      - name: Set Android app display name
-        run: |
-          sed -i 's/android:label="[^"]*"/android:label="پورتفو اصلی"/' android/app/src/main/AndroidManifest.xml
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
