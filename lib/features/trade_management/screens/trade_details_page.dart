@@ -43,7 +43,7 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
   bool _priceRequestInFlight = false;
   DateTime? _lastLivePriceAt;
   final _tradeRepo=TradeRepository();
-  @override void initState(){super.initState();_livePrice=widget.livePrice;DecimalSettingsStore.instance.loadPage('trade_details').then((_) { if (mounted) setState(() {}); });_load();if(widget.trade.tradeStatus==TradeStatus.open){_refreshLivePrice();_livePriceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_refreshLivePrice());}}
+  @override void initState(){super.initState();_livePrice=widget.livePrice;_lastLivePriceAt=widget.livePrice>0?DateTime.now():null;DecimalSettingsStore.instance.loadPage('trade_details').then((_) { if (mounted) setState(() {}); });_load();if(widget.trade.tradeStatus==TradeStatus.open){_refreshLivePrice();_livePriceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_refreshLivePrice());}}
   @override void dispose(){_livePriceTimer?.cancel();for(final c in [..._customControllers.values,..._preControllers.values]){c.dispose();}super.dispose();}
   Future<void> _refreshLivePrice() async {
     if (_priceRequestInFlight || widget.trade.tradeStatus != TradeStatus.open) return;
@@ -148,7 +148,7 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           _row('قیمت ورود',_n('entry_price',t.entryPrice)),_row('قیمت فعلی/خروج',_n('current_exit_price',t.tradeStatus==TradeStatus.open?_livePrice:t.exitPrice)),
           _row('مارجین','${DecimalSettingsStore.instance.format('trade_details','margin',t.marginAmount)} USD',signedValue:t.marginAmount),_row('اهرم','${DecimalSettingsStore.instance.format('trade_details','leverage',t.leverageValue)}x'),
           _row('حجم','${DecimalSettingsStore.instance.format('trade_details','volume',t.volumeAmount)} USD',signedValue:t.volumeAmount),_row('حد ضرر',_n('stop_loss',t.stopPrice)),_row('حد سود',_n('take_profit',t.targetPrice)),
-          _row('کارمزد','${DecimalSettingsStore.instance.format('trade_details','fee',t.tradeFee)} USD',signedValue:t.tradeFee),_row('سود/زیان','${DecimalSettingsStore.instance.format('trade_details','pnl',t.tradeStatus==TradeStatus.closed?t.finalPnl:PnlCalculator.netPnl(t,_livePrice))} USD',signedValue:t.tradeStatus==TradeStatus.closed?t.finalPnl:PnlCalculator.netPnl(t,widget.livePrice)),
+          _row('کارمزد','${DecimalSettingsStore.instance.format('trade_details','fee',t.tradeFee)} USD',signedValue:t.tradeFee),_row('سود/زیان','${DecimalSettingsStore.instance.format('trade_details','pnl',t.tradeStatus==TradeStatus.closed?t.finalPnl:PnlCalculator.netPnl(t,_livePrice))} USD',signedValue:t.tradeStatus==TradeStatus.closed?t.finalPnl:PnlCalculator.netPnl(t,_livePrice)),
           _row('نسبت ریسک به بازده',DecimalSettingsStore.instance.format('trade_details','risk_reward',t.tradeRiskReward)),
           _row('زمان ورود',t.entryTime.toLocal().toString()),
           if(t.tradeStatus==TradeStatus.open) _row('آخرین به‌روزرسانی قیمت',_lastLivePriceAt?.toLocal().toString() ?? 'در انتظار دریافت قیمت'),
