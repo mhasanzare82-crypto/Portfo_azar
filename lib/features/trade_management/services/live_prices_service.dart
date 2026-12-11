@@ -25,7 +25,11 @@ class LivePricesService {
       final batch = entries.sublist(start, end);
       final response = await http.post(
         Uri.parse(_endpoint),
-        headers: const {'Accept':'application/json','Content-Type':'application/json'},
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'ex-timestamp': (DateTime.now().microsecondsSinceEpoch * 1000).toString(),
+        },
         body: jsonEncode({'category':'linear','symbols':batch.map((entry)=>entry.key).toList(growable:false)}),
       ).timeout(const Duration(seconds:15));
 
