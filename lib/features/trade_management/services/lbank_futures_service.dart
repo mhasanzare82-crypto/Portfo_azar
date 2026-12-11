@@ -62,9 +62,6 @@ class LBankFuturesService {
       final price = double.tryParse('${item['c']}');
       if (price == null || !price.isFinite || price <= 0) continue;
 
-      // signal_trade also reads the mark price from "m". The current
-      // Portfo_jadid MarketSymbol model stores last price only.
-      final markPrice = double.tryParse('${item['m']}');
       final timestamp = int.tryParse('${item['t']}');
       bySymbol[symbol] = MarketSymbol(
         symbol: symbol,
@@ -72,9 +69,6 @@ class LBankFuturesService {
         priceTimestamp: timestamp ?? receivedAt.millisecondsSinceEpoch,
         change24hPercent: 0,
       );
-      // Keep parsing the same market fields as signal_trade; markPrice is
-      // intentionally not persisted because MarketSymbol has no such field.
-      markPrice?.isFinite;
     }
 
     return bySymbol.values.toList(growable: false);
