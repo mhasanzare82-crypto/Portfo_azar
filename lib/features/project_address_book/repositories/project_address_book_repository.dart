@@ -11,8 +11,7 @@ class ProjectAddressBookRepository {
   }
 
   Future<void> _ensureSeeded(Database db) async {
-    final count = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM project_address_book')) ?? 0;
-    if (count > 0) return;
+    // Refresh the versioned snapshot so newly registered branches appear after an app update.
     final batch = db.batch();
     for (final entry in projectAddressBookEntries) {
       batch.insert('project_address_book', entry.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
