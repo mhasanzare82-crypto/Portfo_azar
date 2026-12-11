@@ -48,13 +48,13 @@ class _ProjectAddressBookPageState extends State<ProjectAddressBookPage> {
       appBar: AppBar(title: const Text('دفترچه آدرس'), actions: [IconButton(tooltip:'به‌روزرسانی فهرست',onPressed:_load,icon:const Icon(Icons.refresh))]),
       body: _loading ? const Center(child:CircularProgressIndicator()) : Column(children:[
         Padding(padding:const EdgeInsets.fromLTRB(16,12,16,8),child:TextField(controller:_search,decoration:InputDecoration(hintText:'جست‌وجوی قابلیت، شاخه یا نام فایل',prefixIcon:const Icon(Icons.search),suffixIcon:_query.isEmpty?null:IconButton(onPressed:_search.clear,icon:const Icon(Icons.clear)),border:const OutlineInputBorder()))),
-        Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:6),child:Row(children:[Text('شاخه‌ها: \${_entries.length}'),const Spacer(),Text('نتیجه: \${filtered.length}')])),
+        Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:6),child:Row(children:[Text('شاخه‌ها: ' + _entries.length.toString()),const Spacer(),Text('نتیجه: ' + filtered.length.toString())])),
         Expanded(child:filtered.isEmpty?const Center(child:Text('موردی پیدا نشد.')):ListView.builder(padding:const EdgeInsets.fromLTRB(12,4,12,16),itemCount:filtered.length,itemBuilder:(context,index){
           final entry=filtered[index];
           return Card(margin:const EdgeInsets.only(bottom:10),child:ExpansionTile(
             leading:Icon(entry.branch=='main'?Icons.home_outlined:Icons.account_tree_outlined),
             title:Text(entry.branch,textDirection:TextDirection.ltr,textAlign:TextAlign.right,style:const TextStyle(fontWeight:FontWeight.w600)),
-            subtitle:Text('\${entry.feature}\n\${entry.status}'),
+            subtitle:Text(entry.feature + '\n' + entry.status),
             childrenPadding:const EdgeInsets.fromLTRB(16,0,16,14),
             expandedCrossAxisAlignment:CrossAxisAlignment.start,
             children:[
