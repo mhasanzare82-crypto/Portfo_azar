@@ -49,17 +49,13 @@ class TradePnlHistoryRepository {
     );
   }
 
-  Future<void> recordLiveSample(Trade trade,double marketPrice,{DateTime? recordedAt}) async {
-    if(marketPrice<=0||trade.tradeStatus!=TradeStatus.open)return;
-    final db=await AppDatabase.instance.database;
-    final at=(recordedAt??DateTime.now()).toUtc();
-    await db.insert('trade_pnl_history',{
-      'trade_id':trade.tradeId,
-      'recorded_at':at.toIso8601String(),
-      'market_price':marketPrice,
-      'pnl_usdt':PnlCalculator.netPnl(trade,marketPrice),
-      'roi_percent':PnlCalculator.pnlPercentOfMargin(trade,marketPrice),
-    },conflictAlgorithm:ConflictAlgorithm.ignore);
+  /// Live PnL is a volatile quote, not a historical trade event.
+  /// Keep this method as a no-op for compatibility with any older callers.
+  /// History is written only once at entry and once when the trade is closed.
+  @Deprecated('Live price updates must not be stored in trade PnL history.')
+  Future<void> recordLiveSample(Trade trade, double marketPrice,
+      {DateTime? recordedAt}) async {
+    return;
   }
 
   Future<void> recordFinalSample(Trade trade) async {
