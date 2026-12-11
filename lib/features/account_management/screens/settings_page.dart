@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/number_formatting/number_format_settings.dart';
+import '../../../core/visual_settings/visual_settings.dart';
 import '../../project_address_book/screens/project_address_book_page.dart';
 import '../../../features/market/screens/market_data_gateway_page.dart';
 
@@ -11,6 +12,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   final _format = NumberFormatSettings.instance;
+  final _visual = VisualSettings.instance;
   bool _saving = false;
 
   Future<void> _save({int? decimals, bool? grouping, bool? persian}) async {
@@ -33,6 +35,24 @@ class _SettingsPageState extends State<SettingsPage> {
     body: AnimatedBuilder(
       animation: _format,
       builder: (context, _) => ListView(children: [
+        const ListTile(title: Text('تنظیمات بصری'), subtitle: Text('انتخاب ظاهر برنامه؛ این گزینه فقط رابط کاربری را تغییر می‌دهد.')),
+        RadioListTile<String>(
+          value: VisualSettings.classic,
+          groupValue: _visual.style,
+          title: const Text('طراحی اصلی پورتفو'),
+          subtitle: const Text('ظاهر کلاسیک و ساده نسخه اصلی برنامه'),
+          secondary: const Icon(Icons.dashboard_outlined),
+          onChanged: _saving ? null : (value) async { if (value != null) await _visual.setStyle(value); },
+        ),
+        RadioListTile<String>(
+          value: VisualSettings.signalTrade,
+          groupValue: _visual.style,
+          title: const Text('طراحی Signal Trade'),
+          subtitle: const Text('تم سرمه‌ای و فیروزه‌ای با داشبورد مدرن'),
+          secondary: const Icon(Icons.auto_awesome_outlined),
+          onChanged: _saving ? null : (value) async { if (value != null) await _visual.setStyle(value); },
+        ),
+        const Divider(),
         const ListTile(
           title: Text('نمایش اعداد و ارقام'),
           subtitle: Text('تنظیمات سراسری قالب‌بندی مقادیر در برنامه.'),
