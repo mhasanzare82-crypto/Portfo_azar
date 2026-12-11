@@ -19,10 +19,20 @@ class ProfitTargetsCalculator {
     if (entry <= 0 || exit <= 0 || volume <= 0) return 0;
     final direction = row['trade_direction']?.toString().toLowerCase();
     final change = direction == 'short' ? (entry - exit) / entry : (exit - entry) / entry;
-    final gross = volume * change;
-    final fee = feePerHundred > 0 ? volume / 100 * feePerHundred : 0.0;
-    return gross - fee;
+    return volume * change - _fee(volume, feePerHundred);
   }
+
+  static double openTradePnl(Map<String, Object?> row, double marketPrice) {
+    final entry = _number(row['entry_price']);
+    final volume = _number(row['volume_amount']);
+    if (!marketPrice.isFinite || marketPrice <= 0 || entry <= 0 || volume <= 0) return 0;
+    final direction = row['trade_direction']?.toString().toLowerCase();
+    final change = direction == 'short' ? (entry - marketPrice) / entry : (marketPrice - entry) / entry;
+    return volume * change - _fee(volume, _number(row['fee_per_hundred']));
+  }
+
+  static double _fee(double volume, double feePerHundred) =>
+      volume > 0 && feePerHundred > 0 ? volume / 100 * feePerHundred : 0;
 
   static double _number(Object? value) {
     if (value is num) return value.toDouble();
