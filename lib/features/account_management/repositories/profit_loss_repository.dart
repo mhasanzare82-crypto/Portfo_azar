@@ -63,7 +63,10 @@ class ProfitLossRepository {
     for (final trade in openTrades) {
       final symbol = trade['asset_symbol']?.toString().trim().toUpperCase() ?? '';
       final price = MarketDataService.instance.priceFor(symbol);
-      if (symbol.isEmpty || price == null || price <= 0) {
+      final updatedAt = MarketDataService.instance.updatedAtFor(symbol);
+      final stale = updatedAt == null ||
+          DateTime.now().difference(updatedAt) > const Duration(minutes: 2);
+      if (symbol.isEmpty || price == null || price <= 0 || stale) {
         if (symbol.isNotEmpty) missingSymbols.add(symbol);
         continue;
       }
