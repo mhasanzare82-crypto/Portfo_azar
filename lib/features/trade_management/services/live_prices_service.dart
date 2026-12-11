@@ -22,7 +22,7 @@ class LivePricesService {
     ).timeout(const Duration(seconds: 15));
 
     if (response.statusCode != 200) {
-      throw Exception('LBank HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length.clamp(0, 240))}');
+      throw Exception('LBank HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length < 240 ? response.body.length : 240)}');
     }
 
     final dynamic decoded;
