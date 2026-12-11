@@ -100,7 +100,6 @@ class BiQuoteAdapter extends HttpMarketProviderAdapter {
     final rows = active is List ? active : (active is Map ? (active['data'] ?? active['items'] ?? active['results'] ?? []) : []);
     if (rows is! List || rows.isEmpty) throw Exception('BiQuote returned no active symbols');
     final symbols = rows.whereType<Map>().map((e) => (e['name'] ?? e['symbol'] ?? '').toString()).where((e) => e.isNotEmpty).toSet().toList();
-    final metadata = {for (final row in rows.whereType<Map>()) (row['name'] ?? row['symbol'] ?? '').toString().toUpperCase(): Map<String, dynamic>.from(row)};
     final output = <MarketQuote>[];
     for (var i = 0; i < symbols.length; i += 80) {
       final batch = symbols.skip(i).take(80);
@@ -112,7 +111,6 @@ class BiQuoteAdapter extends HttpMarketProviderAdapter {
       for (final item in ticks.whereType<Map>()) {
         final row = Map<String, dynamic>.from(item);
         final symbol = (row['symbol'] ?? row['name'] ?? '').toString();
-        final meta = metadata[symbol.toUpperCase()] ?? {};
         final bid = number(row['bid']), ask = number(row['ask']);
         final mid = number(row['mid']);
         final last = row['lastPrice'] ?? row['last'];
