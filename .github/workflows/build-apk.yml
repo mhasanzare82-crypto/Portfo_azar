@@ -81,21 +81,34 @@ jobs:
               raise SystemExit(f"Expected exactly one compileSdk declaration, found {count}")
           gradle_file.write_text(updated)
           print(f"Set {gradle_file} compileSdk to 36")
-          # Apply the same compile SDK to Android plugin subprojects (for example file_picker).
-          root_gradle = Path("android/build.gradle")
-          if not root_gradle.exists():
-              raise SystemExit("Generated Android root Gradle file was not found")
-          root_content = root_gradle.read_text()
-          block = """\n// Keep Android plugin subprojects aligned with the app compile SDK.\nsubprojects {\n    afterEvaluate { subproject ->\n        def androidExtension = subproject.extensions.findByName("android")\n        if (androidExtension != null) {\n            androidExtension.compileSdkVersion = 36\n        }\n    }\n}\n"""
-          if "Keep Android plugin subprojects aligned with the app compile SDK" not in root_content:
-              root_gradle.write_text(root_content + block)
-          print("Set Android app and plugin subprojects compileSdk to 36")
           PY
       - name: Set Android app display name
         run: |
           sed -i 's/android:label="[^"]*"/android:label="پورتفو اصلی"/' android/app/src/main/AndroidManifest.xml
       - name: Install dependencies
         run: flutter pub get
+      - name: Set file_picker plugin compile SDK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          pub_cache = Path(os.environ.get("PUB_CACHE", Path.home() / ".pub-cache"))
+          matches = list(pub_cache.glob("hosted/pub.dev/file_picker-*/android/build.gradle"))
+          matches += list(pub_cache.glob("hosted/pub.dev/file_picker-*/android/build.gradle.kts"))
+          if not matches:
+              raise SystemExit("file_picker Android Gradle file was not found in pub cache")
+          for gradle_file in matches:
+              content = gradle_file.read_text()
+              updated, count = re.subn(
+                  r'(?m)^(\\s*compileSdk(?:Version)?\\s*(?:=\\s*)?)(?:flutter\\.compileSdkVersion|[0-9]+)',
+                  r'\\g<1>36',
+                  content,
+              )
+              if count != 1:
+                  raise SystemExit(f"Expected one compileSdk declaration in {gradle_file}, found {count}")
+              gradle_file.write_text(updated)
+              print(f"Set {gradle_file} compileSdk to 36")
+          PY
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Run tests
