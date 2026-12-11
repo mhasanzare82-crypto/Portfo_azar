@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'database/app_database.dart';
@@ -86,8 +85,8 @@ class PortfoAzarApp extends StatelessWidget {
 
   ThemeData _applyTypography(ThemeData base) {
     final settings = TypographySettings.instance;
-    final textTheme = GoogleFonts.getTextTheme(settings.textFont, base.textTheme);
-    final primaryTextTheme = GoogleFonts.getTextTheme(settings.textFont, base.primaryTextTheme);
+    final textTheme = base.textTheme.apply(fontFamily: settings.textFontFamily);
+    final primaryTextTheme = base.primaryTextTheme.apply(fontFamily: settings.textFontFamily);
     return base.copyWith(
       textTheme: textTheme,
       primaryTextTheme: primaryTextTheme,
@@ -95,9 +94,12 @@ class PortfoAzarApp extends StatelessWidget {
       primaryIconTheme: IconThemeData(size: settings.symbolSize, color: base.primaryIconTheme.color),
       appBarTheme: base.appBarTheme.copyWith(
         iconTheme: IconThemeData(size: settings.symbolSize, color: base.appBarTheme.foregroundColor),
-        titleTextStyle: GoogleFonts.getFont(settings.textFont,
-          fontSize: 19, fontWeight: FontWeight.w700,
-          color: base.appBarTheme.foregroundColor),
+        titleTextStyle: TextStyle(
+          fontFamily: settings.textFontFamily,
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: base.appBarTheme.foregroundColor,
+        ),
       ),
     );
   }
