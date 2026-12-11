@@ -10,7 +10,7 @@ import '../repositories/trade_note_repository.dart';
 import '../repositories/trade_pnl_history_repository.dart';
 import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
-import '../../market/services/market_data_service.dart';
+import '../../../core/market_data/market_data_service.dart';
 import 'trade_edit_dialog.dart';
 
 class TradeDetailsPage extends StatefulWidget {
