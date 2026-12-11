@@ -47,7 +47,7 @@ class LivePricesService {
           .timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
-        throw Exception('LBank V3 HTTP ${response.statusCode}');
+        throw Exception('LBank V3 HTTP ${response.statusCode}: ${response.body}');
       }
 
       final decoded = jsonDecode(response.body);
@@ -57,7 +57,7 @@ class LivePricesService {
       final code = int.tryParse(decoded['code']?.toString() ?? '');
       if (code != null && code != 200) {
         throw Exception(
-          'LBank V3 error: ${decoded['message'] ?? decoded['code']}',
+          'LBank V3 error ${decoded['code']}: ${decoded['message'] ?? 'بدون پیام'}',
         );
       }
 
@@ -83,6 +83,13 @@ class LivePricesService {
       }
     }
 
+    final missing = requested.entries
+        .where((entry) => !output.containsKey(entry.value))
+        .map((entry) => entry.value)
+        .toList(growable: false);
+    if (missing.isNotEmpty) {
+      throw Exception('LBank برای این نمادها قیمت برنگرداند: ${missing.join(', ')}. نماد قرارداد خطی USDT را بررسی کن.');
+    }
     return output;
   }
 
