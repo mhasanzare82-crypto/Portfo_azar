@@ -153,7 +153,7 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
   String _redact(String message, String apiKey) {
     var safe = message;
     if (apiKey.trim().isNotEmpty) safe = safe.replaceAll(apiKey.trim(), '[REDACTED_API_KEY]');
-    safe = safe.replaceAll(RegExp(r'(authorization|x-cmc_pro_api_key|apikey)\s*[:=]\s*[^,;\s]+'), r'$1=[REDACTED]', caseSensitive: false);
+    safe = safe.replaceAll(RegExp(r'(authorization|x-cmc_pro_api_key|apikey)\s*[:=]\s*[^,;\s]+', caseSensitive: false), r'$1=[REDACTED]');
     return safe.length > 1600 ? '${safe.substring(0, 1600)}…[TRUNCATED]' : safe;
   }
 
