@@ -37,7 +37,7 @@ class _LivePriceSettingsPageState extends State<LivePriceSettingsPage> {
         seconds > LivePriceSettingsStore.maximumIntervalSeconds) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('فاصله زمانی باید عددی بین ۳ تا ۳۶۰۰ ثانیه باشد.'),
+          content: Text('فاصله زمانی باید عددی بین ۱ تا ۳۶۰۰ ثانیه باشد.'),
         ),
       );
       return;
@@ -104,7 +104,7 @@ class _LivePriceSettingsPageState extends State<LivePriceSettingsPage> {
                           ),
                           const SizedBox(height: 8),
                           const Text(
-                            'حداقل ۳ ثانیه و حداکثر ۳۶۰۰ ثانیه. مقدار پیش‌فرض ۱۲ ثانیه است.',
+                            'حداقل ۱ ثانیه و حداکثر ۳۶۰۰ ثانیه. مقدار پیش‌فرض ۱۲ ثانیه است.',
                             style: TextStyle(color: Colors.grey),
                           ),
                           const SizedBox(height: 16),
