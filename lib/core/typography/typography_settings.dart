@@ -37,9 +37,9 @@ class TypographySettings extends ChangeNotifier {
   String _validFont(String? value,String fallback) => value != null && fontFamilies.contains(value) ? value : fallback;
 
   Future<void> update({double? textSize,double? numberSize,double? symbolSize,String? textFont,String? numberFont}) async {
-    final t=(textSize ?? _textSize).clamp(12,24);
-    final n=(numberSize ?? _numberSize).clamp(12,30);
-    final s=(symbolSize ?? _symbolSize).clamp(12,40);
+    final t=(textSize ?? _textSize).clamp(12,24).toDouble();
+    final n=(numberSize ?? _numberSize).clamp(12,30).toDouble();
+    final s=(symbolSize ?? _symbolSize).clamp(12,40).toDouble();
     final tf=_validFont(textFont ?? _textFont,'Vazirmatn');
     final nf=_validFont(numberFont ?? _numberFont,'Roboto');
     final values=<String,String>{
