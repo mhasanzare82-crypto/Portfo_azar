@@ -164,7 +164,7 @@ class CoinMarketCapAdapter extends HttpMarketProviderAdapter {
       final symbol = (row['symbol'] ?? '').toString().toUpperCase();
       final usd = row['quote'] is Map ? (row['quote']['USD'] as Map? ?? {}) : {};
       if (symbol.isEmpty || counts[symbol] != 1) continue;
-      final q = quote(symbol: '${symbol}USDT', quoteAsset: 'USDT', price: usd['price'], raw: Map<String, dynamic>.from(row),
+      final q = quote(symbol: '${symbol}USD', quoteAsset: 'USDT', price: usd['price'], raw: Map<String, dynamic>.from(row),
         updatedAt: usd['last_updated'] ?? row['last_updated'], change1h: usd['percent_change_1h'], change24h: usd['percent_change_24h'],
         volume24h: usd['volume_24h'], marketCap: usd['market_cap']);
       if (q != null) out.add(q);
@@ -333,7 +333,7 @@ class CoinGeckoAdapter extends HttpMarketProviderAdapter {
     for (final item in data.whereType<Map>()) {
       final row = Map<String, dynamic>.from(item);
       final symbol = (row['symbol'] ?? '').toString().toUpperCase();
-      final q = quote(symbol: '${symbol}USDT', price: row['current_price'], raw: row, quoteAsset: 'USDT',
+      final q = quote(symbol: '${symbol}USD', price: row['current_price'], raw: row, quoteAsset: 'USD',
         change1h: row['price_change_percentage_1h_in_currency'], change24h: row['price_change_percentage_24h'],
         high24h: row['high_24h'], low24h: row['low_24h'], volume24h: row['total_volume'],
         marketCap: row['market_cap'], updatedAt: row['last_updated']);
@@ -357,7 +357,7 @@ class CoinPaprikaAdapter extends HttpMarketProviderAdapter {
       final row = Map<String, dynamic>.from(item);
       final usd = row['quotes'] is Map ? (row['quotes']['USD'] as Map? ?? {}) : {};
       final symbol = (row['symbol'] ?? '').toString().toUpperCase();
-      final q = quote(symbol: '${symbol}USDT', price: usd['price'], raw: row, quoteAsset: 'USDT',
+      final q = quote(symbol: '${symbol}USD', price: usd['price'], raw: row, quoteAsset: 'USD',
         change1h: usd['percent_change_1h'], change24h: usd['percent_change_24h'],
         volume24h: usd['volume_24h'], marketCap: usd['market_cap'], updatedAt: row['last_updated']);
       if (q != null) out.add(q);
@@ -382,7 +382,7 @@ class CryptoCompareAdapter extends HttpMarketProviderAdapter {
       final coin = item['CoinInfo'] is Map ? item['CoinInfo'] : {};
       final raw = item['RAW'] is Map ? item['RAW']['USD'] : {};
       final symbol = (coin['Name'] ?? '').toString().toUpperCase();
-      final q = quote(symbol: '${symbol}USDT', price: raw is Map ? raw['PRICE'] : null, raw: Map<String, dynamic>.from(item), quoteAsset: 'USDT',
+      final q = quote(symbol: '${symbol}USD', price: raw is Map ? raw['PRICE'] : null, raw: Map<String, dynamic>.from(item), quoteAsset: 'USD',
         change24h: raw is Map ? raw['CHANGEPCT24HOUR'] : null,
         high24h: raw is Map ? raw['HIGH24HOUR'] : null, low24h: raw is Map ? raw['LOW24HOUR'] : null,
         volume24h: raw is Map ? raw['VOLUME24HOURTO'] : null, marketCap: raw is Map ? raw['MKTCAP'] : null,
