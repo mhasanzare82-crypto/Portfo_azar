@@ -41,7 +41,10 @@ jobs:
       - name: Generate Android platform when missing
         run: |
           if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            cp android/app/src/main/AndroidManifest.xml /tmp/PortfoAndroidManifest.xml
+            rm -rf android
             flutter create --platforms=android --project-name portfo_azar .
+            cp /tmp/PortfoAndroidManifest.xml android/app/src/main/AndroidManifest.xml
           fi
       - name: Install dependencies
         run: flutter pub get
