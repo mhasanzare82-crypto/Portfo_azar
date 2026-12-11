@@ -181,6 +181,15 @@ class MarketDataGateway extends ChangeNotifier {
     await _saveSettings();
   }
 
+  void pausePolling() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  void resumePolling() {
+    _scheduleNext();
+  }
+
   Future<void> setRefreshInterval(int seconds) async {
     _refreshIntervalSeconds = seconds.clamp(5, 3600).toInt();
     await _saveSettings();
