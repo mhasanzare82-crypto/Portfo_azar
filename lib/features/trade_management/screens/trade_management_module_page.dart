@@ -6,7 +6,7 @@ import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
 import 'trade_details_page.dart';
 import 'trade_setup_page.dart';
-import '../../market/services/market_data_service.dart';
+import '../../../core/market_data/market_data_service.dart';
 
 class TradeManagementModulePage extends StatefulWidget {
   const TradeManagementModulePage({super.key, this.initialTabIndex = 0, this.showTabs = true, this.showFab = true, this.openNewTradeOnStart = false, this.pageTitle = 'مدیریت معاملات'});
