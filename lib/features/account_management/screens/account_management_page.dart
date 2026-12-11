@@ -5,6 +5,7 @@ import '../repositories/asset_repository.dart';
 import 'profit_targets_page.dart';
 import 'capital_management_page.dart';
 import 'settings_page.dart';
+import 'profit_loss_page.dart';
 import '../../../features/trade_management/screens/trade_management_page.dart';
 
 class AccountManagementPage extends StatefulWidget {
@@ -112,6 +113,13 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
     );
   }
 
+  Future<void> _openProfitLoss() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ProfitLossPage()),
+    );
+  }
+
   Future<void> _addAsset() async {
     final symbol = TextEditingController();
     final name = TextEditingController();
@@ -212,7 +220,16 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
                   ),
                 ]),
                 _row('سرمایه اولیه', _money('initial_balance')),
-                Card(child: ListTile(leading: const Icon(Icons.account_balance_wallet_outlined), title: const Text('مدیریت سرمایه و سرمایه فعلی'), subtitle: const Text('مشاهده سود تحقق‌یافته، سود شناور و سرمایه فعلی با قیمت بازار'), trailing: const Icon(Icons.chevron_left), onTap: _openCapitalManagement)),
+                Card(child: ListTile(leading: const Icon(Icons.account_balance_wallet_outlined), title: const Text('مدیریت سرمایه و سرمایه فعلی'), subtitle: const Text('مشاهده سود تحقق‌یافته و وضعیت سرمایه؛ بدون وابستگی به قیمت زنده'), trailing: const Icon(Icons.chevron_left), onTap: _openCapitalManagement)),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.analytics_outlined),
+                    title: const Text('مدیریت سود و زیان'),
+                    subtitle: const Text('گزارش سود و ضرر تحقق‌یافته روزانه، هفتگی، ماهانه و کل حساب'),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: _openProfitLoss,
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Card(
                   child: ListTile(
