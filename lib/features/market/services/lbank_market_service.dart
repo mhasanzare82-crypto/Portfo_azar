@@ -232,7 +232,7 @@ class LBankMarketService extends ChangeNotifier {
   void _scheduleReconnect() {
     if (_disposed || _reconnectTimer?.isActive == true) return;
     _reconnectAttempt++;
-    final seconds = (2 * _reconnectAttempt).clamp(2, 30);
+    final seconds = (2 * _reconnectAttempt).clamp(2, 30).toInt();
     _reconnectTimer = Timer(Duration(seconds: seconds), () {
       _reconnectTimer = null;
       _connect();
