@@ -124,6 +124,12 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           final liveRoi = livePnl == null || t.marginAmount <= 0
               ? null
               : livePnl / t.marginAmount * 100;
+          final stopOutcome = t.stopPrice == null
+              ? null
+              : PnlCalculator.netPnl(t, t.stopPrice!);
+          final targetOutcome = t.targetPrice == null
+              ? null
+              : PnlCalculator.netPnl(t, t.targetPrice!);
           return ListView(padding:const EdgeInsets.all(14),children:[
         _section('مشخصات معامله',[
           _row('وضعیت',t.tradeStatus==TradeStatus.open?'باز':'بسته'),
@@ -138,6 +144,8 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
               ? '${NumberFormatSettings.instance.formatNumber(t.finalPnl)} USD'
               : livePnl == null ? 'در انتظار قیمت معتبر' : '${NumberFormatSettings.instance.formatNumber(livePnl)} USD'),
           if(t.tradeStatus==TradeStatus.open) _row('بازده مارجین',liveRoi == null ? '—' : '${NumberFormatSettings.instance.formatNumber(liveRoi)}%'),
+          if(t.stopPrice != null) _row('نتیجه احتمالی در حد ضرر','${NumberFormatSettings.instance.formatNumber(stopOutcome ?? 0)} USD'),
+          if(t.targetPrice != null) _row('نتیجه احتمالی در حد سود','${NumberFormatSettings.instance.formatNumber(targetOutcome ?? 0)} USD'),
           _row('نسبت ریسک به بازده',t.tradeRiskReward.toStringAsFixed(2)),
           _row('زمان ورود',t.entryTime.toLocal().toString()),
         ]),
