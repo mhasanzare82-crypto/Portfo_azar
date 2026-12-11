@@ -1,10 +1,8 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/trade.dart';
 import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
-import '../services/live_prices_service.dart';
 import 'trade_details_page.dart';
 import 'trade_setup_page.dart';
 
@@ -19,25 +17,16 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
   late final TabController _tabs;
   List<Trade> _open=[],_closed=[];
   bool _loading=true;
-  final Map<String,double> _livePrices={};
-  Timer? _priceTimer;
-  @override void initState(){super.initState();_tabs=TabController(length:3,vsync:this);_load();_refreshPrices();_priceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_refreshPrices());}
-  @override void dispose(){_priceTimer?.cancel();_tabs.dispose();super.dispose();}
+  @override void initState(){super.initState();_tabs=TabController(length:3,vsync:this);_load();}
+  @override void dispose(){_tabs.dispose();super.dispose();}
   Future<void> _load() async {
     if(mounted)setState(()=>_loading=true);
     try {
       final values=await Future.wait([_repo.getOpenTrades(),_repo.getClosedTrades()]);
       if(!mounted)return;
       setState(() { _open=values[0]; _closed=values[1]; _loading=false; });
-      unawaited(_refreshPrices());
     } catch(e){if(mounted)setState(()=>_loading=false);_message('بارگذاری معاملات ناموفق بود: $e',true);}
   }
-  Future<void> _refreshPrices() async {
-    final symbols=_open.map((t)=>t.assetSymbol.toUpperCase()).toSet();
-    if(symbols.isEmpty)return;
-    try{final prices=await LivePricesService.fetch(symbols);if(mounted&&prices.isNotEmpty)setState(()=>_livePrices.addAll(prices));}catch(_){/* retain last valid quote */}
-  }
-  double _floatingPnl()=>_open.fold(0,(sum,t){final price=_livePrices[t.assetSymbol.toUpperCase()];return sum+(price==null?0:PnlCalculator.netPnl(t,price));});
   void _message(String s,[bool error=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:error?Colors.red:null));
   double _sumMargin(Iterable<Trade> list)=>list.fold(0,(s,t)=>s+t.marginAmount);
   double _sumPnl(Iterable<Trade> list)=>list.fold(0,(s,t)=>s+t.finalPnl);
@@ -113,7 +102,6 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     _metric('معاملات بسته',_closed.length.toString(),Icons.lock),
     _metric('سرمایه درگیر معاملات باز','${_sumMargin(_open).toStringAsFixed(2)} USD',Icons.account_balance_wallet_outlined),
     _metric('سود و زیان تحقق‌یافته','${_sumPnl(_closed).toStringAsFixed(2)} USD',Icons.show_chart),
-    _metric('سود و زیان شناور','${_floatingPnl().toStringAsFixed(2)} USD',Icons.monitor_heart_outlined),
     Card(child:ListTile(leading:const Icon(Icons.tune),title:const Text('تنظیمات معامله'),subtitle:const Text('مدیریت فیلدهای اختصاصی و چک‌لیست پیش از معامله'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TradeSetupPage())))),
     const SizedBox(height:12),const Text('آخرین معاملات',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     ...[..._open,..._closed].take(5).map((t)=>_tradeCard(t,isOpen:t.tradeStatus==TradeStatus.open)),
@@ -121,14 +109,12 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
   Widget _metric(String label,String value,IconData icon)=>Card(child:ListTile(leading:Icon(icon),title:Text(label),trailing:Text(value,style:const TextStyle(fontWeight:FontWeight.bold))));
   Widget _tradeList(List<Trade> trades,{required bool isOpen})=>RefreshIndicator(onRefresh:_load,child:trades.isEmpty?ListView(children:[Padding(padding:const EdgeInsets.all(48),child:Center(child:Text(isOpen?'معامله بازی ثبت نشده است.':'تاریخچه معامله‌ای خالی است.')))]):ListView(padding:const EdgeInsets.all(12),children:trades.map((t)=>_tradeCard(t,isOpen:isOpen)).toList()));
   Widget _tradeCard(Trade t,{required bool isOpen}) {
-    final livePrice=_livePrices[t.assetSymbol.toUpperCase()];
-    final pnl=isOpen?(livePrice==null?0.0:PnlCalculator.netPnl(t,livePrice)):t.finalPnl;
+    final pnl=t.finalPnl;
     return Card(child:ListTile(
       title:Text(t.assetSymbol,style:const TextStyle(fontWeight:FontWeight.bold)),
       subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${t.marginAmount.toStringAsFixed(2)} USD مارجین • ${t.leverageValue}x • ${t.entryPrice?.toStringAsFixed(4)??'—'}'),
       trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(isOpen?'باز':'بسته',style:TextStyle(color:isOpen?Colors.blue:Colors.grey)),
-        if(isOpen&&livePrice!=null)Text('${pnl.toStringAsFixed(2)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
         if(!isOpen)Text('${pnl.toStringAsFixed(2)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
       ]),
       onTap:()=>_showDetails(t),
@@ -137,7 +123,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
   }
   Future<void> _showDetails(Trade t) async {
     await Navigator.push(context,MaterialPageRoute(builder:(_)=>TradeDetailsPage(
-      trade:t,livePrice:_livePrices[t.assetSymbol.toUpperCase()]??0,onChanged:_load,
+      trade:t,onChanged:_load,
       onClose:()=>_closeTrade(t),
     )));
     await _load();

@@ -11,7 +11,7 @@ class AppDatabase {
     final root = await getDatabasesPath();
     _db = await openDatabase(
       p.join(root, 'portfo_azar.db'),
-      version: 5,
+      version: 6,
       onConfigure: (db) async { await db.execute('PRAGMA foreign_keys = ON'); },
       onCreate: (db, version) async {
         await db.execute(
@@ -43,6 +43,9 @@ class AppDatabase {
         }
         if (oldVersion < 5) {
           await _createProjectAddressBookTable(db);
+        }
+        if (oldVersion < 6) {
+          await db.execute('DROP TABLE IF EXISTS lbank_futures_symbols');
         }
       },
     );
