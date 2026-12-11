@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'typography_settings.dart';
 
-/// Text widget for prices, balances, percentages and other numeric values.
+/// Text widget for prices, balances, percentages and market symbols.
+/// Latin tickers such as BTCUSDT use the independent English font slot.
 class AppNumericText extends StatelessWidget {
   final String data;
   final TextStyle? style;
@@ -21,9 +21,17 @@ class AppNumericText extends StatelessWidget {
     this.overflow,
   });
 
+  static final RegExp _latinLetters = RegExp(r'[A-Za-z]');
+
   @override
   Widget build(BuildContext context) {
     final settings = TypographySettings.instance;
+    final containsLatin = _latinLetters.hasMatch(data);
+    final family = containsLatin
+        ? (settings.englishFontFamily ?? settings.numberFontFamily)
+        : settings.numberFontFamily;
+    final size = settings.numberSize;
+
     return Text(
       data,
       textAlign: textAlign,
@@ -31,10 +39,7 @@ class AppNumericText extends StatelessWidget {
       textScaler: TextScaler.noScaling,
       maxLines: maxLines,
       overflow: overflow,
-      style: GoogleFonts.getFont(
-        settings.numberFont,
-        fontSize: settings.numberSize,
-      ).merge(style),
+      style: TextStyle(fontFamily: family, fontSize: size).merge(style),
     );
   }
 }
