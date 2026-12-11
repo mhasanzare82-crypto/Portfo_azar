@@ -216,6 +216,7 @@ class MarketDataGateway extends ChangeNotifier {
     notifyListeners();
     try {
       final quotes = await _fetchWithRetry(provider);
+      if (!isEnabled(id)) return;
       _quotesByProvider[id] = quotes;
       _statuses[id] = old.copyWith(
         enabled: true,
@@ -225,6 +226,7 @@ class MarketDataGateway extends ChangeNotifier {
         clearError: true,
       );
     } catch (error) {
+      if (!isEnabled(id)) return;
       _statuses[id] = old.copyWith(
         enabled: true,
         loading: false,
