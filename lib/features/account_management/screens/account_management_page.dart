@@ -192,158 +192,138 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('مدیریت حساب'),
+      title: const Text('پورتفو اصلی'),
       actions: [
-        IconButton(
-          tooltip: 'تنظیمات',
-          icon: const Icon(Icons.settings_outlined),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const SettingsPage()),
-          ),
-        ),
+        IconButton(tooltip: 'به‌روزرسانی اطلاعات', icon: const Icon(Icons.refresh_rounded), onPressed: _reload),
+        IconButton(tooltip: 'تنظیمات', icon: const Icon(Icons.settings_outlined),
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsPage()))),
+        const SizedBox(width: 4),
       ],
     ),
     body: _loading
-        ? const Center(child: CircularProgressIndicator())
-        : RefreshIndicator(
-            onRefresh: _reload,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Row(children: [
-                  Expanded(
-                    child: Text('سرمایه حساب',
-                        style: Theme.of(context).textTheme.titleLarge),
+      ? const Center(child: CircularProgressIndicator())
+      : RefreshIndicator(
+          onRefresh: _reload,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topRight, end: Alignment.bottomLeft,
+                    colors: [Color(0xFF203B43), Color(0xFF1A222E), Color(0xFF17202B)],
                   ),
-                  IconButton(
-                    onPressed: _editSettings,
-                    icon: const Icon(Icons.edit),
-                    tooltip: 'ویرایش سرمایه اولیه',
-                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFF31534F)),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF39C6A5), size: 20),
+                    const SizedBox(width: 8),
+                    const Expanded(child: Text('نمای کلی حساب', style: TextStyle(color: Color(0xFFB8C9D1), fontSize: 13))),
+                    IconButton(visualDensity: VisualDensity.compact, tooltip: 'ویرایش سرمایه اولیه',
+                      onPressed: _editSettings, icon: const Icon(Icons.edit_outlined, color: Color(0xFF39C6A5))),
+                  ]),
+                  const SizedBox(height: 14),
+                  const Text('سرمایه اولیه', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                  const SizedBox(height: 5),
+                  Text(_money('initial_balance'), style: const TextStyle(
+                    color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: .2)),
+                  const SizedBox(height: 14),
+                  Container(height: 1, color: const Color(0xFF354B55)),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    const Icon(Icons.layers_outlined, color: Color(0xFF39C6A5), size: 17),
+                    const SizedBox(width: 7),
+                    Text('${_assets.length} دارایی ثبت‌شده', style: const TextStyle(color: Color(0xFFB8C9D1), fontSize: 12)),
+                    const Spacer(),
+                    const Text('برای مشاهده جزئیات حساب وارد بخش‌ها شوید',
+                      style: TextStyle(color: Colors.white54, fontSize: 10)),
+                  ]),
                 ]),
-                _row('سرمایه اولیه', _money('initial_balance')),
-                Card(child: ListTile(leading: const Icon(Icons.account_balance_wallet_outlined), title: const Text('مدیریت سرمایه و سرمایه فعلی'), subtitle: const Text('مشاهده سود تحقق‌یافته و وضعیت سرمایه؛ بدون وابستگی به قیمت زنده'), trailing: const Icon(Icons.chevron_left), onTap: _openCapitalManagement)),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.analytics_outlined),
-                    title: const Text('مدیریت سود و زیان'),
-                    subtitle: const Text('گزارش سود و ضرر تحقق‌یافته روزانه، هفتگی، ماهانه و کل حساب'),
-                    trailing: const Icon(Icons.chevron_left),
-                    onTap: _openProfitLoss,
+              ),
+              const SizedBox(height: 24),
+              _sectionHeading('مدیریت حساب', 'سرمایه و عملکرد مالی'),
+              _dashboardAction(icon: Icons.account_balance_outlined, title: 'مدیریت سرمایه',
+                subtitle: 'سرمایه فعلی، سود تحقق‌یافته و وضعیت حساب', onTap: _openCapitalManagement),
+              _dashboardAction(icon: Icons.query_stats_rounded, title: 'مدیریت سود و زیان',
+                subtitle: 'گزارش عملکرد روزانه، هفتگی، ماهانه و کل حساب', onTap: _openProfitLoss),
+              _dashboardAction(icon: Icons.flag_outlined, title: 'تارگت‌های سود',
+                subtitle: 'تنظیم اهداف روزانه، هفتگی و ماهانه', onTap: _openProfitTargets),
+              const SizedBox(height: 18),
+              _sectionHeading('معاملات', 'ثبت و پیگیری موقعیت‌ها'),
+              _dashboardAction(icon: Icons.swap_horiz_rounded, title: 'مدیریت معاملات',
+                subtitle: 'ثبت معامله، معاملات باز، بستن و تاریخچه',
+                onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const TradeManagementPage())); }),
+              const SizedBox(height: 18),
+              _sectionHeading('بازار و قیمت‌ها', 'داده‌های لحظه‌ای و منابع قیمت'),
+              _dashboardAction(icon: Icons.show_chart_rounded, title: 'بازارهای LBank',
+                subtitle: 'قیمت قراردادهای Futures و فهرست نمادها',
+                onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const LBankMarketsPage())); }),
+              _dashboardAction(icon: Icons.hub_outlined, title: 'درگاه یکپارچه قیمت بازار',
+                subtitle: 'مدیریت ۱۱ منبع قیمت و بررسی وضعیت اتصال',
+                onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const MarketDataGatewayPage())); }),
+              const SizedBox(height: 18),
+              Row(children: [
+                Expanded(child: _sectionHeading('دارایی‌ها', 'فهرست دارایی‌های حساب')),
+                IconButton.filledTonal(tooltip: 'افزودن دارایی', onPressed: _addAsset, icon: const Icon(Icons.add_rounded)),
+              ]),
+              if (_assets.isEmpty)
+                Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: const [
+                  Icon(Icons.inbox_outlined, size: 30, color: Colors.white38), SizedBox(height: 8),
+                  Text('هنوز دارایی‌ای ثبت نشده است.', style: TextStyle(color: Colors.white60)),
+                ])))
+              else
+                ..._assets.map((asset) => Card(child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: const Color(0x2639C6A5),
+                    child: Icon(asset.assetEnabled ? Icons.currency_exchange : Icons.pause_rounded,
+                      color: asset.assetEnabled ? const Color(0xFF39C6A5) : Colors.white54),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.swap_horiz),
-                    title: const Text('مدیریت معاملات'),
-                    subtitle: const Text('ثبت معامله، معاملات باز، بستن معاملات و تاریخچه'),
-                    trailing: const Icon(Icons.chevron_left),
-                    onTap: () async {
-                      await Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => const TradeManagementPage(),
-                      ));
+                  title: Text(asset.assetSymbol, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(asset.assetName, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (value) async {
+                      if (value == 'toggle' && asset.assetId != null) {
+                        await _assetRepo.setAssetEnabled(asset.assetId!, !asset.assetEnabled);
+                        await _reload();
+                      } else if (value == 'delete') { await _delete(asset); }
                     },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'toggle', child: Text(asset.assetEnabled ? 'غیرفعال کردن' : 'فعال کردن')),
+                      const PopupMenuItem(value: 'delete', child: Text('حذف')),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.show_chart),
-                    title: const Text('بازارها'),
-                    subtitle: const Text('قیمت لحظه‌ای تمام قراردادهای Futures در LBank'),
-                    trailing: const Icon(Icons.chevron_left),
-                    onTap: () async {
-                      await Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => const LBankMarketsPage(),
-                      ));
-                    },
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.cloud_sync_outlined),
-                    title: const Text('درگاه یکپارچه قیمت بازار'),
-                    subtitle: const Text('دریافت مستقل قیمت از ۱۱ منبع و بررسی وضعیت اتصال هر منبع'),
-                    trailing: const Icon(Icons.chevron_left),
-                    onTap: () async {
-                      await Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => const MarketDataGatewayPage(),
-                      ));
-                    },
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.flag_outlined),
-                    title: const Text('مدیریت تارگت‌های سود'),
-                    subtitle: const Text(
-                      'تنظیم تارگت روزانه، هفتگی و ماهانه و مشاهده میزان تحقق',
-                    ),
-                    trailing: const Icon(Icons.chevron_left),
-                    onTap: _openProfitTargets,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(children: [
-                  Expanded(
-                    child: Text('دارایی‌ها',
-                        style: Theme.of(context).textTheme.titleLarge),
-                  ),
-                  IconButton(
-                    onPressed: _addAsset,
-                    icon: const Icon(Icons.add),
-                    tooltip: 'افزودن دارایی',
-                  ),
-                ]),
-                if (_assets.isEmpty)
-                  const ListTile(title: Text('دارایی‌ای ثبت نشده است.')),
-                ..._assets.map((a) => Card(
-                  child: ListTile(
-                    title: Text(a.assetSymbol),
-                    subtitle: Text(a.assetName),
-                    leading: Icon(a.assetEnabled
-                        ? Icons.check_circle_outline
-                        : Icons.pause_circle_outline),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (v) async {
-                        if (v == 'toggle' && a.assetId != null) {
-                          await _assetRepo.setAssetEnabled(
-                              a.assetId!, !a.assetEnabled);
-                          await _reload();
-                        } else if (v == 'delete') {
-                          await _delete(a);
-                        }
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'toggle',
-                          child: Text(a.assetEnabled
-                              ? 'غیرفعال کردن'
-                              : 'فعال کردن'),
-                        ),
-                        const PopupMenuItem(
-                          value: 'delete',
-                          child: Text('حذف'),
-                        ),
-                      ],
-                    ),
-                  ),
-                )),
-              ],
-            ),
+                ))),
+            ],
           ),
+        ),
     floatingActionButton: FloatingActionButton.extended(
-      onPressed: _addAsset,
-      icon: const Icon(Icons.add),
-      label: const Text('افزودن دارایی'),
-    ),
+      onPressed: _addAsset, icon: const Icon(Icons.add_rounded), label: const Text('افزودن دارایی')),
   );
 
-  Widget _row(String label, String value) => Card(
-    child: ListTile(title: Text(label), trailing: Text(value)),
+  Widget _sectionHeading(String title, String subtitle) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 3),
+      Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+    ]),
+  );
+
+  Widget _dashboardAction({required IconData icon, required String title,
+    required String subtitle, required VoidCallback onTap}) => Card(
+    child: ListTile(
+      onTap: onTap,
+      leading: Container(width: 42, height: 42,
+        decoration: BoxDecoration(color: const Color(0x2639C6A5), borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, color: const Color(0xFF39C6A5))),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+      subtitle: Padding(padding: const EdgeInsets.only(top: 4),
+        child: Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 11))),
+      trailing: const Icon(Icons.chevron_left_rounded, color: Colors.white54),
+    ),
   );
 }
