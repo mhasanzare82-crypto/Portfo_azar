@@ -46,7 +46,7 @@ class LBankFuturesService {
 
     if (response.statusCode != 200) {
       final body = response.body;
-      throw Exception('LBank HTTP ${response.statusCode}: ${body.substring(0, body.length.clamp(0, 300))}');
+      throw Exception('LBank HTTP ${response.statusCode}: ${body.substring(0, body.length < 300 ? body.length : 300)}');
     }
 
     final dynamic decoded;
