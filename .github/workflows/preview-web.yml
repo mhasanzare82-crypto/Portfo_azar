@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/lbank-futures-market-cache
     paths:
       - '.github/workflows/preview-web.yml'
       - 'lib/**'
