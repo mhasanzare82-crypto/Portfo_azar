@@ -43,6 +43,20 @@ jobs:
           if [ ! -d android ]; then
             flutter create --platforms=android --project-name portfo_azar .
           fi
+      - name: Add Android internet permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          permission = '    <uses-permission android:name="android.permission.INTERNET"/>\\n'
+          if "android.permission.INTERNET" not in text:
+              text = text.replace("<manifest ", "<manifest ", 1)
+              end = text.find(">")
+              text = text[:end + 1] + "\\n" + permission + text[end + 1:]
+              manifest.write_text(text)
+          print("INTERNET permission is present in the release manifest")
+          PY
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
