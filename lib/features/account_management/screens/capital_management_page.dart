@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import '../../../core/market_data/market_data_service.dart';
+import '../../../core/number_formatting/number_format_settings.dart';
 import '../repositories/capital_management_repository.dart';
 
 class CapitalManagementPage extends StatefulWidget {
@@ -12,25 +16,55 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
   final _repository = CapitalManagementRepository();
   Map<String, Object?> _summary = {};
   bool _loading = true;
+  bool _refreshing = false;
+  bool _refreshAgain = false;
   String? _error;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
+    MarketDataService.instance.addListener(_onMarketDataChanged);
     _load();
   }
 
-  Future<void> _load() async {
-    if (mounted) setState(() {
-      _loading = true;
-      _error = null;
+  @override
+  void dispose() {
+    MarketDataService.instance.removeListener(_onMarketDataChanged);
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onMarketDataChanged() {
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer(const Duration(milliseconds: 700), () {
+      if (_refreshing) {
+        _refreshAgain = true;
+      } else {
+        _load(showLoading: false);
+      }
     });
+  }
+
+  Future<void> _load({bool showLoading = true}) async {
+    if (_refreshing) {
+      _refreshAgain = true;
+      return;
+    }
+    _refreshing = true;
+    if (showLoading && mounted) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final result = await _repository.getCapitalSummary();
       if (!mounted) return;
       setState(() {
         _summary = result;
         _loading = false;
+        _error = null;
       });
     } catch (error) {
       if (!mounted) return;
@@ -38,16 +72,24 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
         _loading = false;
         _error = error.toString();
       });
+    } finally {
+      _refreshing = false;
+      if (_refreshAgain && mounted) {
+        _refreshAgain = false;
+        _refreshTimer?.cancel();
+        _refreshTimer = Timer(const Duration(milliseconds: 250),
+            () => _load(showLoading: false));
+      }
     }
   }
 
   double _value(String key) =>
       (_summary[key] as num?)?.toDouble() ?? 0;
-
-  String _money(double value) => '\$' + value.toStringAsFixed(2);
-
+  String _money(double value) =>
+      NumberFormatSettings.instance.formatDollar(value);
   bool get _hasOpenTrades =>
       ((_summary['open_trade_count'] as num?)?.toInt() ?? 0) > 0;
+  bool get _pricesComplete => _summary['price_fresh'] == true;
 
   Color _pnlColor(double value) => value > 0
       ? Colors.green
@@ -84,9 +126,15 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
   Widget _priceStatus() {
     final openCount = (_summary['open_trade_count'] as num?)?.toInt() ?? 0;
     final missing = _symbols('missing_symbols');
-    final message = openCount == 0
-        ? 'معامله بازی وجود ندارد.'
-        : 'قیمت زنده در برنامه غیرفعال است؛ سود و زیان شناور محاسبه نمی‌شود و در سرمایه فعلی لحاظ نشده است.';
+    final stale = _symbols('stale_symbols');
+    String message;
+    if (openCount == 0) {
+      message = 'معامله بازی وجود ندارد.';
+    } else if (_pricesComplete) {
+      message = 'قیمت تمام نمادهای معاملات باز دریافت شده و سرمایه فعلی شامل سود/زیان شناور است.';
+    } else {
+      message = 'محاسبه سرمایه فعلی ناقص است؛ تا دریافت قیمت معتبر تمام نمادها، مقدار نهایی نمایش داده نمی‌شود.';
+    }
 
     return Card(
       child: Padding(
@@ -100,13 +148,31 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
             Text(message),
             if (missing.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('نمادهای فاقد قیمت زنده: ' + missing.join(', ')),
+              Text('نمادهای فاقد قیمت: ${missing.join(', ')}'),
             ],
+            if (stale.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('قیمت‌های قدیمی‌تر از دو دقیقه: ${stale.join(', ')}'),
+            ],
+            if (!_pricesComplete && _hasOpenTrades) ...[
+              const SizedBox(height: 8),
+              Text(
+                'سود/زیان محاسبه‌شده برای نمادهای دارای قیمت: ${_money(_value('partial_floating_pnl'))}',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
+            if (_summary['price_error'] != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(_summary['price_error'].toString(),
+                    style: const TextStyle(fontSize: 12)),
+              ),
           ],
         ),
       ),
     );
   }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
@@ -140,18 +206,19 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
                       'سود و زیان شناور معاملات باز',
                       _value('floating_pnl'),
                       pnl: true,
-                      unavailable: _hasOpenTrades,
+                      unavailable: _hasOpenTrades && !_pricesComplete,
                     ),
                     _metric(
                       'سرمایه فعلی',
                       _value('current_capital'),
                       emphasis: true,
+                      unavailable: _hasOpenTrades && !_pricesComplete,
                     ),
                     const SizedBox(height: 8),
                     _priceStatus(),
                     const SizedBox(height: 8),
                     Text(
-                      'معاملات باز: ${_summary['open_trade_count'] ?? 0}  •  معاملات بسته: ${_summary['closed_trade_count'] ?? 0}',
+                      'معاملات باز: ${_summary['open_trade_count'] ?? 0}  •  معاملات بسته: ${_summary['closed_trade_count'] ?? 0}  •  دارای قیمت: ${_summary['priced_open_trade_count'] ?? 0}',
                     ),
                   ],
                 ),
