@@ -41,7 +41,8 @@
 | `feature/open-trades-standalone` | ایجاد شد | ورودی مستقل صفحه معاملات باز؛ استفاده از منطق مشترک مدیریت معاملات |
 | `feature/new-trade-standalone` | ایجاد شد | ورودی مستقل ثبت معامله جدید؛ فرم اصلی در ماژول مشترک معاملات نگهداری می‌شود |
 | `feature/trade-history-standalone` | ایجاد شد | ورودی مستقل تاریخچه معاملات؛ استفاده از منطق مشترک مدیریت معاملات |
-| `feature/trade-profit-targets-standalone` | ایجاد شد | صفحه مستقل مدیریت قیمت تارگت سود معاملات باز |
+| `feature/trade-profit-targets-standalone` | موجود | صفحه مستقل مدیریت قیمت تارگت سود معاملات باز |
+| `bugfix/disable-live-pnl-history-samples` | ایجاد شد | جلوگیری از ثبت تغییرات قیمت زنده در تاریخچه سود و زیان؛ فقط ثبت شروع و نتیجه نهایی معامله |
 
 ## قابلیت‌های برنامه
 | قابلیت | فایل صفحه مستقل | شاخه اختصاصی جدید | وضعیت |
@@ -54,6 +55,7 @@
 | معامله جدید | `lib/features/trade_management/screens/new_trade_page.dart` | `feature/new-trade-standalone` | ورودی مستقل فرم ثبت معامله؛ فرم و اعتبارسنجی در ماژول مشترک باقی است |
 | تاریخچه معاملات | `lib/features/trade_management/screens/trade_history_page.dart` | `feature/trade-history-standalone` | ورودی مستقل تاریخچه با منطق مشترک معاملات |
 | تارگت‌های معاملاتی / مدیریت تارگت‌های سود | `lib/features/trade_management/screens/trade_profit_targets_page.dart` | `feature/trade-profit-targets-standalone` | صفحه مستقل مشاهده/ویرایش/حذف قیمت تارگت سود معاملات باز |
+| تاریخچه سود و زیان | `lib/features/trade_management/repositories/trade_pnl_history_repository.dart` | `bugfix/disable-live-pnl-history-samples` | تغییرات قیمت زنده دیگر ذخیره نمی‌شوند؛ فقط نمونه ورود و ثبت نهایی هنگام بستن معامله نگهداری می‌شود |
 
 ## مسیرهای موجود مرتبط با مدیریت سرمایه در شاخه مبنا
 - `lib/features/account_management/screens/capital_management_page.dart` — صفحه مدیریت سرمایه
@@ -89,3 +91,10 @@
 
 ## دفترچه داخل برنامه
 صفحه مستقل دفترچه آدرس در برنامه باید قابلیت جست‌وجو و مشاهده قابلیت‌ها، شاخه‌ها، فایل‌ها، وضعیت توسعه و سوابق ادغام را داشته باشد. ثبت‌ها باید در SQLite ذخیره شوند و همراه با تغییرات ساختاری به‌روزرسانی شوند.
+
+
+### اصلاح تاریخچه سود و زیان
+- شاخه `bugfix/disable-live-pnl-history-samples` از `feature/trade-profit-targets-standalone` منشعب شد.
+- متد `recordLiveSample` برای سازگاری با فراخوانی‌های قدیمی حفظ شده اما no-op است؛ بنابراین تغییرات قیمت بازاری وارد تاریخچه نمی‌شوند.
+- `ensureEntrySample` فقط نمونه ورود را ثبت می‌کند و `recordFinalSample` نتیجه نهایی را هنگام بسته‌شدن معامله ثبت می‌کند.
+- توجه: در نسخه بررسی‌شده، فراخوانی مستقیمی از `recordLiveSample` در فایل‌های اصلی پیدا نشد؛ اگر APK نصب‌شده هنوز نمونه‌های متعدد می‌سازد، احتمال اختلاف نسخه/شاخه APK با این سورس وجود دارد. اجرای build این شاخه برای تأیید لازم است.
