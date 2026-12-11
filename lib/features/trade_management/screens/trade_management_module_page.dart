@@ -24,6 +24,7 @@ class TradeManagementModulePage extends StatefulWidget {
 class _TradeManagementModulePageState extends State<TradeManagementModulePage> with SingleTickerProviderStateMixin {
   final _repo=TradeRepository();
   final _marketRepository=MarketSymbolsRepository();
+  final _lbankService=LBankFuturesService();
   late final TabController _tabs;
   List<Trade> _open=[],_closed=[];
   bool _loading=true;
@@ -32,7 +33,7 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
   Timer? _priceTimer;
   bool _refreshingPrices=false;
   @override void initState(){super.initState();_tabs=TabController(length:3,vsync:this,initialIndex:widget.initialTabIndex.clamp(0,2));_load();_refreshPrices();_priceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_refreshPrices());if(widget.openNewTradeOnStart){WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)_createTrade();});}}
-  @override void dispose(){_priceTimer?.cancel();_tabs.dispose();super.dispose();}
+  @override void dispose(){_priceTimer?.cancel();_lbankService.dispose();_tabs.dispose();super.dispose();}
   Future<void> _load() async {
     if(mounted)setState(()=>_loading=true);
     try {
@@ -54,7 +55,7 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
     _refreshingPrices=true;
     try {
       // One public request retrieves every USDT-linear futures ticker.
-      final snapshot=await LBankFuturesService.fetchAll();
+      final snapshot=await _lbankService.fetchAll();
       await _marketRepository.saveSnapshot(snapshot);
       if (!mounted) return;
       setState(() {
