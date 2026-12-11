@@ -25,6 +25,7 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
   List<Trade> _open=[],_closed=[];
   bool _loading=true;
   final Map<String,double> _livePrices={};
+  String? _priceError;
   Timer? _priceTimer;
   @override void initState(){super.initState();_tabs=TabController(length:3,vsync:this,initialIndex:widget.initialTabIndex.clamp(0,2));_load();_refreshPrices();_priceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_refreshPrices());if(widget.openNewTradeOnStart){WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)_createTrade();});}}
   @override void dispose(){_priceTimer?.cancel();_tabs.dispose();super.dispose();}
@@ -40,7 +41,17 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
   Future<void> _refreshPrices() async {
     final symbols=_open.map((t)=>t.assetSymbol.toUpperCase()).toSet();
     if(symbols.isEmpty)return;
-    try{final prices=await LivePricesService.fetch(symbols);if(mounted&&prices.isNotEmpty)setState(()=>_livePrices.addAll(prices));}catch(_){/* retain last valid quote */}
+    try {
+      final prices = await LivePricesService.fetch(symbols);
+      if (!mounted) return;
+      setState(() {
+        _livePrices.addAll(prices);
+        _priceError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _priceError = e.toString());
+    }
   }
   double _floatingPnl()=>_open.fold(0,(sum,t){final price=_livePrices[t.assetSymbol.toUpperCase()];return sum+(price==null?0:PnlCalculator.netPnl(t,price));});
   void _message(String s,[bool error=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:error?Colors.red:null));
@@ -119,6 +130,23 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
     _metric('سرمایه درگیر معاملات باز','${_sumMargin(_open).toStringAsFixed(2)} USD',Icons.account_balance_wallet_outlined),
     _metric('سود و زیان تحقق‌یافته','${_sumPnl(_closed).toStringAsFixed(2)} USD',Icons.show_chart),
     _metric('سود و زیان شناور','${_floatingPnl().toStringAsFixed(2)} USD',Icons.monitor_heart_outlined),
+    if (_open.isNotEmpty) Card(
+      child: ListTile(
+        leading: Icon(
+          _priceError == null ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+          color: _priceError == null ? Colors.green : Colors.red,
+        ),
+        title: Text(_priceError == null
+            ? 'دریافت قیمت LBank فعال است'
+            : 'دریافت قیمت LBank ناموفق بود'),
+        subtitle: Text(_priceError ?? 'قیمت‌ها هر ۱۲ ثانیه به‌روزرسانی می‌شوند.'),
+        trailing: IconButton(
+          tooltip: 'تلاش دوباره',
+          onPressed: _refreshPrices,
+          icon: const Icon(Icons.refresh),
+        ),
+      ),
+    ),
     Card(child:ListTile(leading:const Icon(Icons.tune),title:const Text('تنظیمات معامله'),subtitle:const Text('مدیریت فیلدهای اختصاصی و چک‌لیست پیش از معامله'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TradeSetupPage())))),
     const SizedBox(height:12),const Text('آخرین معاملات',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     ...[..._open,..._closed].take(5).map((t)=>_tradeCard(t,isOpen:t.tradeStatus==TradeStatus.open)),
@@ -133,6 +161,11 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
       subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${t.marginAmount.toStringAsFixed(2)} USD مارجین • ${t.leverageValue}x • ${t.entryPrice?.toStringAsFixed(4)??'—'}'),
       trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(isOpen?'باز':'بسته',style:TextStyle(color:isOpen?Colors.blue:Colors.grey)),
+        if (isOpen)
+          Text(
+            livePrice == null ? 'قیمت دریافت نشد' : 'قیمت: ${livePrice.toStringAsFixed(6)}',
+            style: TextStyle(color: livePrice == null ? Colors.red : Colors.green, fontSize: 11),
+          ),
         if(isOpen&&livePrice!=null)Text('${pnl.toStringAsFixed(2)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
         if(!isOpen)Text('${pnl.toStringAsFixed(2)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
       ]),
