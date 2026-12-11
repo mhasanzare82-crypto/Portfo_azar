@@ -11,6 +11,7 @@ on:
       - lbank-price-live
       - setting
       - feature/trade-profit-targets-standalone
+      - feature/lbank-signal-trade-rest
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
