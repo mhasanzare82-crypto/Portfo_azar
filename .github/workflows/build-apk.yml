@@ -62,6 +62,26 @@ jobs:
               cp /tmp/PortfoAndroidManifest.xml android/app/src/main/AndroidManifest.xml
             fi
           fi
+      - name: Set Android compile SDK for file picker dependencies
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          candidates = [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]
+          gradle_file = next((p for p in candidates if p.exists()), None)
+          if gradle_file is None:
+              raise SystemExit("Android app Gradle file was not generated")
+          content = gradle_file.read_text()
+          import re
+          updated, count = re.subn(
+              r'(?m)^(\\s*compileSdk(?:Version)?\\s*(?:=\\s*)?)(?:flutter\\.compileSdkVersion|[0-9]+)',
+              r'\\g<1>36',
+              content,
+          )
+          if count != 1:
+              raise SystemExit(f"Expected exactly one compileSdk declaration, found {count}")
+          gradle_file.write_text(updated)
+          print(f"Set {gradle_file} compileSdk to 36")
+          PY
       - name: Set Android app display name
         run: |
           sed -i 's/android:label="[^"]*"/android:label="پورتفو اصلی"/' android/app/src/main/AndroidManifest.xml
