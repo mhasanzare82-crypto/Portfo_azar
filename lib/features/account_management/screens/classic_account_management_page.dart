@@ -1,4 +1,5 @@
 import '../../../core/number_formatting/number_format_settings.dart';
+import '../../../core/typography/app_numeric_text.dart';
 import 'package:flutter/material.dart';
 import '../models/asset.dart';
 import '../repositories/account_repository.dart';
@@ -213,7 +214,7 @@ class _ClassicAccountManagementPageState extends State<ClassicAccountManagementP
               children: [
                 Row(children: [
                   Expanded(
-                    child: Text('سرمایه حساب',
+                    child: AppNumericText('سرمایه حساب',
                         style: Theme.of(context).textTheme.titleLarge),
                   ),
                   IconButton(
@@ -344,6 +345,6 @@ class _ClassicAccountManagementPageState extends State<ClassicAccountManagementP
   );
 
   Widget _row(String label, String value) => Card(
-    child: ListTile(title: Text(label), trailing: Text(value)),
+    child: ListTile(title: Text(label), trailing: AppNumericText(value)),
   );
 }
