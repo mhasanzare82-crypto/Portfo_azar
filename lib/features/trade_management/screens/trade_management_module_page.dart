@@ -136,7 +136,8 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
     final floatingPnl = isOpen ? _floatingPnl(t) : null;
     return Card(child:ListTile(
       title:Text(t.assetSymbol,style:const TextStyle(fontWeight:FontWeight.bold)),
-      subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${NumberFormatSettings.instance.formatNumber(t.marginAmount)} USD مارجین • ${t.leverageValue}x • ${t.entryPrice == null ? '—' : NumberFormatSettings.instance.formatNumber(t.entryPrice!)}'),
+      subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${NumberFormatSettings.instance.formatNumber(t.marginAmount)} USD مارجین • ${t.leverageValue}x • ورود: ${t.entryPrice == null ? '—' : NumberFormatSettings.instance.formatNumber(t.entryPrice!)}${isOpen ? '\nقیمت لحظه‌ای: ${livePrice == null ? 'در دسترس نیست' : NumberFormatSettings.instance.formatNumber(livePrice)} • بازده مارجین: ${livePrice == null ? '—' : NumberFormatSettings.instance.formatNumber(PnlCalculator.pnlPercentOfMargin(t, livePrice)) + '%'}' : ''}'),
+      isThreeLine:isOpen,
       trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(isOpen?'باز':'بسته',style:TextStyle(color:isOpen?Colors.blue:Colors.grey)),
         if(isOpen && livePrice != null) Text('${NumberFormatSettings.instance.formatNumber(floatingPnl ?? 0)} USD',style:TextStyle(color:(floatingPnl ?? 0)>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
