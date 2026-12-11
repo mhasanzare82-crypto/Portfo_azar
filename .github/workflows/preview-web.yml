@@ -6,6 +6,7 @@ on:
       - main
       - feature/lbank-price
       - feature/multi-source-market-data
+      - fix/lbank-timestamp-market-feed
     paths:
       - '.github/workflows/preview-web.yml'
       - 'lib/**'
