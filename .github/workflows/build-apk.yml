@@ -52,10 +52,17 @@ jobs:
             if [ -f android/app/src/main/AndroidManifest.xml ]; then
               cp android/app/src/main/AndroidManifest.xml /tmp/PortfoAndroidManifest.xml
             fi
+            if [ -f android/app/src/main/res/values/strings.xml ]; then
+              cp android/app/src/main/res/values/strings.xml /tmp/PortfoAndroidStrings.xml
+            fi
             rm -rf android
             flutter create --platforms=android --project-name portfo_azar .
             if [ -f /tmp/PortfoAndroidManifest.xml ]; then
               cp /tmp/PortfoAndroidManifest.xml android/app/src/main/AndroidManifest.xml
+            fi
+            if [ -f /tmp/PortfoAndroidStrings.xml ]; then
+              mkdir -p android/app/src/main/res/values
+              cp /tmp/PortfoAndroidStrings.xml android/app/src/main/res/values/strings.xml
             fi
           fi
       - name: Install dependencies
