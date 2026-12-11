@@ -231,7 +231,7 @@ class _SignalTradeDashboardPageState extends State<SignalTradeDashboardPage> {
                   const Text('سرمایه اولیه', style: TextStyle(color: Colors.white60, fontSize: 12)),
                   const SizedBox(height: 5),
                   AppNumericText(_money('initial_balance'), style: const TextStyle(
-                    color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: .2)),
+                    color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: .2)),
                   const SizedBox(height: 14),
                   Container(height: 1, color: const Color(0xFF354B55)),
                   const SizedBox(height: 12),
