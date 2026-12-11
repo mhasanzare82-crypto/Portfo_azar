@@ -113,7 +113,7 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
             textDirection: TextDirection.ltr,
             style: TextStyle(
               fontWeight: emphasis ? FontWeight.bold : FontWeight.w600,
-              fontSize: emphasis ? 19 : 15,
+              
               color: pnl ? _pnlColor(value) : null,
             ),
           ),
