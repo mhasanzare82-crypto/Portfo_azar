@@ -27,6 +27,7 @@ class LBankDiagnosticsPage extends StatefulWidget {
 class _LBankDiagnosticsPageState extends State<LBankDiagnosticsPage> {
   static const _endpoint = 'https://openapi.lbank.com/api/v3/market/tickers-full';
   final _repository = MarketSymbolsRepository();
+  final _lbankService = LBankFuturesService();
   final List<_DiagnosticStep> _steps = [
     _DiagnosticStep('بررسی دسترسی شبکه به سرور LBank'),
     _DiagnosticStep('دریافت فهرست نمادها و قیمت‌ها از API'),
@@ -102,7 +103,7 @@ class _LBankDiagnosticsPageState extends State<LBankDiagnosticsPage> {
 
     try {
       await executeStep(1, () async {
-        final result = await LBankFuturesService.fetchAll()
+        final result = await _lbankService.fetchAll()
             .timeout(const Duration(seconds: 25));
         symbols = result;
         _receivedCount = result.length;
@@ -241,6 +242,12 @@ class _LBankDiagnosticsPageState extends State<LBankDiagnosticsPage> {
       case _CheckState.waiting:
         return Icons.radio_button_unchecked;
     }
+  }
+
+  @override
+  void dispose() {
+    _lbankService.dispose();
+    super.dispose();
   }
 
   @override
