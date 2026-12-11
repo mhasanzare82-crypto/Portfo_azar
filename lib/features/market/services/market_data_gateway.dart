@@ -90,10 +90,7 @@ class MarketDataGateway extends ChangeNotifier {
 
   Future<void> initialize({bool startPolling = true}) async {
     if (_initialized) {
-      if (startPolling) {
-        unawaited(refreshAll());
-        _scheduleNext();
-      }
+      if (startPolling) _scheduleNext();
       return;
     }
     await _loadSettings();
