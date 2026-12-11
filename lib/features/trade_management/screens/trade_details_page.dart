@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/number_formatting/number_format_settings.dart';
+import '../../../core/typography/app_numeric_text.dart';
 import '../models/trade.dart';
 import '../models/experience.dart';
 import '../models/custom_field.dart';
@@ -137,20 +138,20 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           _row('وضعیت',t.tradeStatus==TradeStatus.open?'باز':'بسته'),
           _row('جهت',t.tradeDirection==TradeDirection.long?'لانگ':'شورت'),
           _row('نوع',t.tradeType==TradeType.scalp?'اسکالپ':'روزانه'),
-          _row('قیمت ورود',_n(t.entryPrice)),_row('قیمت خروج',t.tradeStatus==TradeStatus.closed?_n(t.exitPrice):'هنوز ثبت نشده'),
-          _row('مارجین','${t.marginAmount} USD'),_row('اهرم','${t.leverageValue}x'),
-          _row('حجم','${t.volumeAmount} USD'),_row('حد ضرر',_n(t.stopPrice)),_row('حد سود',_n(t.targetPrice)),
-          _row('کارمزد','${t.tradeFee} USD'),
-          if(t.tradeStatus==TradeStatus.open) _row('قیمت لحظه‌ای',livePrice == null ? 'قیمت در دسترس نیست' : NumberFormatSettings.instance.formatNumber(livePrice)),
+          _row('قیمت ورود',_n(t.entryPrice),numeric:true),_row('قیمت خروج',t.tradeStatus==TradeStatus.closed?_n(t.exitPrice):'هنوز ثبت نشده',numeric:t.tradeStatus==TradeStatus.closed),
+          _row('مارجین','${t.marginAmount} USD',numeric:true),_row('اهرم','${t.leverageValue}x',numeric:true),
+          _row('حجم','${t.volumeAmount} USD',numeric:true),_row('حد ضرر',_n(t.stopPrice),numeric:true),_row('حد سود',_n(t.targetPrice),numeric:true),
+          _row('کارمزد','${t.tradeFee} USD',numeric:true),
+          if(t.tradeStatus==TradeStatus.open) _row('قیمت لحظه‌ای',livePrice == null ? 'قیمت در دسترس نیست' : NumberFormatSettings.instance.formatNumber(livePrice),numeric:livePrice!=null),
           _row('سود/زیان',t.tradeStatus==TradeStatus.closed
               ? '${NumberFormatSettings.instance.formatNumber(t.finalPnl)} USD'
-              : livePnl == null ? 'در انتظار قیمت معتبر' : '${NumberFormatSettings.instance.formatNumber(livePnl)} USD'),
-          if(t.tradeStatus==TradeStatus.open) _row('بازده مارجین',liveRoi == null ? '—' : '${NumberFormatSettings.instance.formatNumber(liveRoi)}%'),
-          _row('نسبت ریسک به بازده',t.tradeRiskReward.toStringAsFixed(2)),
+              : livePnl == null ? 'در انتظار قیمت معتبر' : '${NumberFormatSettings.instance.formatNumber(livePnl)} USD',numeric:t.tradeStatus==TradeStatus.closed||livePnl!=null),
+          if(t.tradeStatus==TradeStatus.open) _row('بازده مارجین',liveRoi == null ? '—' : '${NumberFormatSettings.instance.formatNumber(liveRoi)}%',numeric:liveRoi!=null),
+          _row('نسبت ریسک به بازده',t.tradeRiskReward.toStringAsFixed(2),numeric:true),
           _row('زمان ورود',t.entryTime.toLocal().toString()),
         ]),
         if(t.tradeStatus==TradeStatus.open && widget.onClose!=null) Padding(padding:const EdgeInsets.only(bottom:12),child:FilledButton.icon(onPressed:widget.onClose,icon:const Icon(Icons.check_circle_outline),label:const Text('بستن معامله'))),
-        _section('تاریخچه سود و زیان',_points.isEmpty?[const Text('هنوز داده‌ای ثبت نشده است.')]:_points.map((p)=>_row('${p.recordedAt.toLocal()}', '${p.marketPrice} • ${p.pnlUsdt.toStringAsFixed(2)} USD • ${p.roiPercent.toStringAsFixed(2)}%')).toList()),
+        _section('تاریخچه سود و زیان',_points.isEmpty?[const Text('هنوز داده‌ای ثبت نشده است.')]:_points.map((p)=>_row('${p.recordedAt.toLocal()}', '${p.marketPrice} • ${p.pnlUsdt.toStringAsFixed(2)} USD • ${p.roiPercent.toStringAsFixed(2)}%',numeric:true)).toList()),
         _section('چک‌لیست پیش از معامله',[
           if(_preItems.isEmpty)const Text('موردی در چک‌لیست تعریف نشده است.'),
           ..._preItems.map((item){final id=item['item_id'] as int;final type=(item['item_type']??'text').toString().toLowerCase();if(type=='checkbox'||type=='boolean'||type=='check')return CheckboxListTile(contentPadding:EdgeInsets.zero,title:Text(item['item_title'].toString()),value:_preValues[id]=='true',onChanged:(v)=>setState(()=>_preControllers[id]!.text=(v??false).toString()));return Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:_preControllers[id],decoration:InputDecoration(labelText:item['item_title'].toString(),border:const OutlineInputBorder())));}),
@@ -177,5 +178,5 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
   }
   String _n(double? v)=>v==null?'—':v.toString();
   Widget _section(String title,List<Widget> children)=>Card(margin:const EdgeInsets.only(bottom:14),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(title,style:Theme.of(context).textTheme.titleMedium),const Divider(),...children])));
-  Widget _row(String a,String b)=>Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[Expanded(child:Text(a)),Flexible(child:Text(b,textAlign:TextAlign.start))]));
+  Widget _row(String a,String b,{bool numeric=false})=>Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[Expanded(child:Text(a)),Flexible(child:numeric?AppNumericText(b,textAlign:TextAlign.start):Text(b,textAlign:TextAlign.start))]));
 }

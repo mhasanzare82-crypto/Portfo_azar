@@ -1,4 +1,5 @@
 import '../../../core/number_formatting/number_format_settings.dart';
+import '../../../core/typography/app_numeric_text.dart';
 import 'package:flutter/material.dart';
 import '../models/asset.dart';
 import '../repositories/account_repository.dart';
@@ -229,15 +230,15 @@ class _SignalTradeDashboardPageState extends State<SignalTradeDashboardPage> {
                   const SizedBox(height: 14),
                   const Text('سرمایه اولیه', style: TextStyle(color: Colors.white60, fontSize: 12)),
                   const SizedBox(height: 5),
-                  Text(_money('initial_balance'), style: const TextStyle(
-                    color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: .2)),
+                  AppNumericText(_money('initial_balance'), style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: .2)),
                   const SizedBox(height: 14),
                   Container(height: 1, color: const Color(0xFF354B55)),
                   const SizedBox(height: 12),
                   Row(children: [
                     const Icon(Icons.layers_outlined, color: Color(0xFF39C6A5), size: 17),
                     const SizedBox(width: 7),
-                    Text('${_assets.length} دارایی ثبت‌شده', style: const TextStyle(color: Color(0xFFB8C9D1), fontSize: 12)),
+                    AppNumericText('${_assets.length} دارایی ثبت‌شده', style: const TextStyle(color: Color(0xFFB8C9D1), fontSize: 12)),
                     const Spacer(),
                     const Text('برای مشاهده جزئیات حساب وارد بخش‌ها شوید',
                       style: TextStyle(color: Colors.white54, fontSize: 10)),
@@ -282,7 +283,7 @@ class _SignalTradeDashboardPageState extends State<SignalTradeDashboardPage> {
                     child: Icon(asset.assetEnabled ? Icons.currency_exchange : Icons.pause_rounded,
                       color: asset.assetEnabled ? const Color(0xFF39C6A5) : Colors.white54),
                   ),
-                  title: Text(asset.assetSymbol, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  title: AppEnglishText(asset.assetSymbol, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(asset.assetName, style: const TextStyle(color: Colors.white54, fontSize: 12)),
                   trailing: PopupMenuButton<String>(
                     onSelected: (value) async {

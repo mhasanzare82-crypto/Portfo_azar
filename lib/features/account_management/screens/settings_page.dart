@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/number_formatting/number_format_settings.dart';
 import '../../../core/visual_settings/visual_settings.dart';
+import 'typography_settings_page.dart';
 import '../../project_address_book/screens/project_address_book_page.dart';
 import '../../../features/market/screens/market_data_gateway_page.dart';
 
@@ -33,7 +34,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('تنظیمات')),
     body: AnimatedBuilder(
-      animation: _format,
+      animation: Listenable.merge([_format, _visual]),
       builder: (context, _) => ListView(children: [
         const ListTile(title: Text('تنظیمات بصری'), subtitle: Text('انتخاب ظاهر برنامه؛ این گزینه فقط رابط کاربری را تغییر می‌دهد.')),
         RadioListTile<String>(
@@ -52,6 +53,13 @@ class _SettingsPageState extends State<SettingsPage> {
           secondary: const Icon(Icons.auto_awesome_outlined),
           onChanged: _saving ? null : (value) async { if (value != null) await _visual.setStyle(value); },
         ),
+        Card(child: ListTile(
+          leading: const Icon(Icons.text_fields_outlined),
+          title: const Text('تنظیمات فونت'),
+          subtitle: const Text('اندازه و نوع فونت نوشته‌ها، اعداد و علائم'),
+          trailing: const Icon(Icons.chevron_left),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TypographySettingsPage())),
+        )),
         const Divider(),
         const ListTile(
           title: Text('نمایش اعداد و ارقام'),

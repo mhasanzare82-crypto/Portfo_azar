@@ -1,4 +1,5 @@
 import '../../../core/number_formatting/number_format_settings.dart';
+import '../../../core/typography/app_numeric_text.dart';
 import 'package:flutter/material.dart';
 
 import '../models/lbank_ticker.dart';
@@ -131,7 +132,7 @@ class _ConnectionBanner extends StatelessWidget {
         color: live ? Colors.green : Colors.orange,
       ),
       title: Text(text, style: Theme.of(context).textTheme.bodySmall),
-      trailing: Text(
+      trailing: AppNumericText(
         '${service.symbols.length} نماد',
         style: Theme.of(context).textTheme.bodySmall,
       ),
@@ -151,10 +152,10 @@ class _MarketTickerTile extends StatelessWidget {
     final change = ticker?.change24h;
     final positive = (change ?? 0) >= 0;
     return ListTile(
-      title: Text(symbol, style: const TextStyle(fontWeight: FontWeight.w600)),
+      title: AppEnglishText(symbol, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: ticker == null
           ? const Text('در انتظار قیمت...')
-          : Text(
+          : AppNumericText(
               'Mark: ${ticker!.markPrice == null ? '—' : _price(ticker!.markPrice!)}'
               '   Index: ${ticker!.indexPrice == null ? '—' : _price(ticker!.indexPrice!)}',
             ),
@@ -168,15 +169,15 @@ class _MarketTickerTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
+                AppNumericText(
                   _price(ticker!.lastPrice),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                Text(
+                AppNumericText(
                   change == null ? '—' : '${NumberFormatSettings.instance.formatPercent(change * 100)}',
                   style: TextStyle(
                     color: positive ? Colors.green : Colors.red,
-                    fontSize: 12,
+                    
                   ),
                 ),
               ],

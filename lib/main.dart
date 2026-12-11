@@ -6,6 +6,7 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'database/app_database.dart';
 import 'core/number_formatting/number_format_settings.dart';
 import 'core/visual_settings/visual_settings.dart';
+import 'core/typography/typography_settings.dart';
 import 'features/account_management/screens/account_management_page.dart';
 import 'features/market/services/market_data_gateway.dart';
 import 'core/market_data/market_data_service.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
   await AppDatabase.instance.database;
   await NumberFormatSettings.instance.load();
   await VisualSettings.instance.load();
+  await TypographySettings.instance.load();
   unawaited(MarketDataGateway.instance.initialize());
   unawaited(MarketDataService.instance.initialize());
   runApp(const PortfoAzarApp());
@@ -81,16 +83,42 @@ class PortfoAzarApp extends StatelessWidget {
       behavior: SnackBarBehavior.floating, backgroundColor: Color(0xFF293444)),
   );
 
+  ThemeData _applyTypography(ThemeData base) {
+    final settings = TypographySettings.instance;
+    final textTheme = base.textTheme.apply(fontFamily: settings.textFontFamily);
+    final primaryTextTheme = base.primaryTextTheme.apply(fontFamily: settings.textFontFamily);
+    return base.copyWith(
+      textTheme: textTheme,
+      primaryTextTheme: primaryTextTheme,
+      iconTheme: IconThemeData(size: settings.symbolSize, color: base.iconTheme.color),
+      primaryIconTheme: IconThemeData(size: settings.symbolSize, color: base.primaryIconTheme.color),
+      appBarTheme: base.appBarTheme.copyWith(
+        iconTheme: IconThemeData(size: settings.symbolSize, color: base.appBarTheme.foregroundColor),
+        titleTextStyle: TextStyle(
+          fontFamily: settings.textFontFamily,
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: base.appBarTheme.foregroundColor,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: VisualSettings.instance,
+    animation: Listenable.merge([VisualSettings.instance, TypographySettings.instance]),
     builder: (context, _) => MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'پورتفو اصلی',
-      theme: VisualSettings.instance.isSignalTrade ? _signalTheme() : _classicTheme(),
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: child ?? const SizedBox.shrink(),
+      theme: _applyTypography(VisualSettings.instance.isSignalTrade ? _signalTheme() : _classicTheme()),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(TypographySettings.instance.textSize / 15),
+        ),
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
       home: const AccountManagementPage(),
     ),
