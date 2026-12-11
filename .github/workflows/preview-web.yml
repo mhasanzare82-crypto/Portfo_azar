@@ -1,0 +1,70 @@
+name: Build and deploy web preview
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/preview-web.yml'
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'test/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: web-preview
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    name: Build Flutter web preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate web platform when missing
+        run: |
+          if [ ! -d web ]; then
+            flutter create --platforms=web --project-name portfo_azar .
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Prepare SQLite WebAssembly worker
+        run: dart run sqflite_common_ffi_web:setup
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build web
+        run: flutter build web --release --base-href "/Portfo_jadid/"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
