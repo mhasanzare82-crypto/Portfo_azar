@@ -37,9 +37,19 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
   void _message(String s,[bool error=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:error?Colors.red:null));
   double _sumMargin(Iterable<Trade> list)=>list.fold(0,(s,t)=>s+t.marginAmount);
   double _sumPnl(Iterable<Trade> list)=>list.fold(0,(s,t)=>s+t.finalPnl);
+  double? _livePriceFor(Trade trade) {
+    final price = MarketDataService.instance.priceFor(trade.assetSymbol);
+    final updatedAt = MarketDataService.instance.updatedAtFor(trade.assetSymbol);
+    if (price == null || price <= 0 || updatedAt == null ||
+        DateTime.now().difference(updatedAt) > const Duration(minutes: 2)) {
+      return null;
+    }
+    return price;
+  }
+
   double? _floatingPnl(Trade trade) {
     if (trade.tradeStatus != TradeStatus.open) return null;
-    final price = MarketDataService.instance.priceFor(trade.assetSymbol);
+    final price = _livePriceFor(trade);
     if (price == null) return null;
     return PnlCalculator.netPnl(trade, price);
   }
@@ -132,7 +142,7 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
   Widget _tradeList(List<Trade> trades,{required bool isOpen})=>RefreshIndicator(onRefresh:_load,child:trades.isEmpty?ListView(children:[Padding(padding:const EdgeInsets.all(48),child:Center(child:Text(isOpen?'معامله بازی ثبت نشده است.':'تاریخچه معامله‌ای خالی است.')))]):ListView(padding:const EdgeInsets.all(12),children:trades.map((t)=>_tradeCard(t,isOpen:isOpen)).toList()));
   Widget _tradeCard(Trade t,{required bool isOpen}) {
     final pnl=t.finalPnl;
-    final livePrice = isOpen ? MarketDataService.instance.priceFor(t.assetSymbol) : null;
+    final livePrice = isOpen ? _livePriceFor(t) : null;
     final floatingPnl = isOpen ? _floatingPnl(t) : null;
     return Card(child:ListTile(
       title:Text(t.assetSymbol,style:const TextStyle(fontWeight:FontWeight.bold)),
