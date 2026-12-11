@@ -6,7 +6,7 @@ class MarketQuote {
   final String quoteAsset;
   final double price;
   final String priceKind;
-  final DateTime updatedAt;
+  final DateTime? updatedAt;
   final DateTime receivedAt;
   final double? change1hPct;
   final double? change24hPct;
@@ -29,7 +29,7 @@ class MarketQuote {
     required this.quoteAsset,
     required this.price,
     this.priceKind = 'Last',
-    required this.updatedAt,
+    this.updatedAt,
     required this.receivedAt,
     this.change1hPct,
     this.change24hPct,
@@ -82,7 +82,7 @@ class MarketQuote {
       quoteAsset: quote,
       price: price,
       priceKind: priceKind,
-      updatedAt: updatedAt ?? DateTime.now().toUtc(),
+      updatedAt: updatedAt,
       receivedAt: receivedAt ?? DateTime.now().toUtc(),
       change1hPct: change1hPct,
       change24hPct: change24hPct,
