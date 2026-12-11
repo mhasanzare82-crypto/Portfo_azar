@@ -1,12 +1,8 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/trade.dart';
 import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
-import '../services/lbank_futures_service.dart';
-import '../repositories/market_symbols_repository.dart';
-import '../../../widgets/market_symbol_autocomplete.dart';
 import 'trade_details_page.dart';
 import 'trade_setup_page.dart';
 
@@ -23,54 +19,19 @@ class TradeManagementModulePage extends StatefulWidget {
 
 class _TradeManagementModulePageState extends State<TradeManagementModulePage> with SingleTickerProviderStateMixin {
   final _repo=TradeRepository();
-  final _marketRepository=MarketSymbolsRepository();
   late final TabController _tabs;
   List<Trade> _open=[],_closed=[];
   bool _loading=true;
-  final Map<String,double> _livePrices={};
-  String? _priceError;
-  Timer? _priceTimer;
-  bool _refreshingPrices=false;
-  @override void initState(){super.initState();_tabs=TabController(length:3,vsync:this,initialIndex:widget.initialTabIndex.clamp(0,2));_load();_refreshPrices();_priceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_refreshPrices());if(widget.openNewTradeOnStart){WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)_createTrade();});}}
-  @override void dispose(){_priceTimer?.cancel();_tabs.dispose();super.dispose();}
+  @override void initState(){super.initState();_tabs=TabController(length:3,vsync:this,initialIndex:widget.initialTabIndex.clamp(0,2));_load();if(widget.openNewTradeOnStart){WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)_createTrade();});}}
+  @override void dispose(){_tabs.dispose();super.dispose();}
   Future<void> _load() async {
     if(mounted)setState(()=>_loading=true);
     try {
       final values=await Future.wait([_repo.getOpenTrades(),_repo.getClosedTrades()]);
       if(!mounted)return;
       setState(() { _open=values[0]; _closed=values[1]; _loading=false; });
-      // Show the last persisted quotes immediately, even before the next network response.
-      try {
-        final cached=await _marketRepository.getPrices(_open.map((trade)=>trade.assetSymbol));
-        if(mounted && cached.isNotEmpty) setState(()=>_livePrices.addAll(cached));
-      } catch (_) {
-        // A missing local cache must not prevent the trade list from loading.
-      }
-      unawaited(_refreshPrices());
     } catch(e){if(mounted)setState(()=>_loading=false);_message('بارگذاری معاملات ناموفق بود: $e',true);}
   }
-  Future<void> _refreshPrices() async {
-    if (_refreshingPrices) return;
-    _refreshingPrices=true;
-    try {
-      // One public request retrieves every USDT-linear futures ticker.
-      final snapshot=await LBankFuturesService.fetchAll();
-      await _marketRepository.saveSnapshot(snapshot);
-      if (!mounted) return;
-      setState(() {
-        _livePrices
-          ..clear()
-          ..addEntries(snapshot.map((ticker)=>MapEntry(ticker.symbol,ticker.lastPrice)));
-        _priceError=null;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _priceError=e.toString());
-    } finally {
-      _refreshingPrices=false;
-    }
-  }
-  double _floatingPnl()=>_open.fold(0,(sum,t){final price=_livePrices[LBankFuturesService.normalizeSymbol(t.assetSymbol)];return sum+(price==null?0:PnlCalculator.netPnl(t,price));});
   void _message(String s,[bool error=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:error?Colors.red:null));
   double _sumMargin(Iterable<Trade> list)=>list.fold(0,(s,t)=>s+t.marginAmount);
   double _sumPnl(Iterable<Trade> list)=>list.fold(0,(s,t)=>s+t.finalPnl);
@@ -81,7 +42,7 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
     try {
       final volume=form.margin*form.leverage;
       final draft=Trade(
-        tradeId:DateTime.now().microsecondsSinceEpoch.toString(),assetSymbol:LBankFuturesService.normalizeSymbol(form.symbol),
+        tradeId:DateTime.now().microsecondsSinceEpoch.toString(),assetSymbol:form.symbol.trim().toUpperCase(),
         tradeDirection:form.direction,tradeType:form.type,tradeStatus:TradeStatus.open,
         tradeTimeframe:form.timeframe,marginMode:form.marginMode,marginAmount:form.margin,
         leverageValue:form.leverage,volumeAmount:volume,dollarRate:form.dollarRate,
@@ -146,24 +107,6 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
     _metric('معاملات بسته',_closed.length.toString(),Icons.lock),
     _metric('سرمایه درگیر معاملات باز','${_sumMargin(_open).toStringAsFixed(2)} USD',Icons.account_balance_wallet_outlined),
     _metric('سود و زیان تحقق‌یافته','${_sumPnl(_closed).toStringAsFixed(2)} USD',Icons.show_chart),
-    _metric('سود و زیان شناور','${_floatingPnl().toStringAsFixed(2)} USD',Icons.monitor_heart_outlined),
-    if (_open.isNotEmpty) Card(
-      child: ListTile(
-        leading: Icon(
-          _priceError == null ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
-          color: _priceError == null ? Colors.green : Colors.red,
-        ),
-        title: Text(_priceError == null
-            ? 'دریافت قیمت LBank فعال است'
-            : 'دریافت قیمت LBank ناموفق بود'),
-        subtitle: Text(_priceError ?? 'قیمت‌ها هر ۱۲ ثانیه به‌روزرسانی می‌شوند.'),
-        trailing: IconButton(
-          tooltip: 'تلاش دوباره',
-          onPressed: _refreshPrices,
-          icon: const Icon(Icons.refresh),
-        ),
-      ),
-    ),
     Card(child:ListTile(leading:const Icon(Icons.tune),title:const Text('تنظیمات معامله'),subtitle:const Text('مدیریت فیلدهای اختصاصی و چک‌لیست پیش از معامله'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TradeSetupPage())))),
     const SizedBox(height:12),const Text('آخرین معاملات',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     ...[..._open,..._closed].take(5).map((t)=>_tradeCard(t,isOpen:t.tradeStatus==TradeStatus.open)),
@@ -171,19 +114,12 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
   Widget _metric(String label,String value,IconData icon)=>Card(child:ListTile(leading:Icon(icon),title:Text(label),trailing:Text(value,style:const TextStyle(fontWeight:FontWeight.bold))));
   Widget _tradeList(List<Trade> trades,{required bool isOpen})=>RefreshIndicator(onRefresh:_load,child:trades.isEmpty?ListView(children:[Padding(padding:const EdgeInsets.all(48),child:Center(child:Text(isOpen?'معامله بازی ثبت نشده است.':'تاریخچه معامله‌ای خالی است.')))]):ListView(padding:const EdgeInsets.all(12),children:trades.map((t)=>_tradeCard(t,isOpen:isOpen)).toList()));
   Widget _tradeCard(Trade t,{required bool isOpen}) {
-    final livePrice=_livePrices[LBankFuturesService.normalizeSymbol(t.assetSymbol)];
-    final pnl=isOpen?(livePrice==null?0.0:PnlCalculator.netPnl(t,livePrice)):t.finalPnl;
+    final pnl=t.finalPnl;
     return Card(child:ListTile(
       title:Text(t.assetSymbol,style:const TextStyle(fontWeight:FontWeight.bold)),
       subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${t.marginAmount.toStringAsFixed(2)} USD مارجین • ${t.leverageValue}x • ${t.entryPrice?.toStringAsFixed(4)??'—'}'),
       trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(isOpen?'باز':'بسته',style:TextStyle(color:isOpen?Colors.blue:Colors.grey)),
-        if (isOpen)
-          Text(
-            livePrice == null ? 'قیمت دریافت نشد' : 'قیمت: ${livePrice.toStringAsFixed(6)}',
-            style: TextStyle(color: livePrice == null ? Colors.red : Colors.green, fontSize: 11),
-          ),
-        if(isOpen&&livePrice!=null)Text('${pnl.toStringAsFixed(2)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
         if(!isOpen)Text('${pnl.toStringAsFixed(2)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
       ]),
       onTap:()=>_showDetails(t),
@@ -192,7 +128,7 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
   }
   Future<void> _showDetails(Trade t) async {
     await Navigator.push(context,MaterialPageRoute(builder:(_)=>TradeDetailsPage(
-      trade:t,livePrice:_livePrices[LBankFuturesService.normalizeSymbol(t.assetSymbol)]??0,onChanged:_load,
+      trade:t,onChanged:_load,
       onClose:()=>_closeTrade(t),
     )));
     await _load();
@@ -219,22 +155,14 @@ class _TradeFormDialogState extends State<_TradeFormDialog> {
   @override Widget build(BuildContext context)=>AlertDialog(
     title:const Text('ثبت معامله جدید'),
     content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-      MarketSymbolAutocomplete(
-        controller:_symbol,
-        onSelected:(marketSymbol)=>setState(()=>_entry.text=marketSymbol.lastPrice.toString()),
-      ),
+      _field(_symbol,'نماد دارایی'),
       DropdownButtonFormField<TradeDirection>(value:_direction,decoration:const InputDecoration(labelText:'جهت معامله'),items:const[DropdownMenuItem(value:TradeDirection.long,child:Text('لانگ')),DropdownMenuItem(value:TradeDirection.short,child:Text('شورت'))],onChanged:(v)=>setState(()=>_direction=v??TradeDirection.long)),
       DropdownButtonFormField<TradeType>(value:_type,decoration:const InputDecoration(labelText:'نوع معامله'),items:const[DropdownMenuItem(value:TradeType.scalp,child:Text('اسکالپ')),DropdownMenuItem(value:TradeType.day,child:Text('روزانه'))],onChanged:(v)=>setState(()=>_type=v??TradeType.scalp)),
       DropdownButtonFormField<String>(value:_marginMode,decoration:const InputDecoration(labelText:'حالت مارجین'),items:const[DropdownMenuItem(value:'isolated',child:Text('ایزوله')),DropdownMenuItem(value:'cross',child:Text('کراس'))],onChanged:(v)=>setState(()=>_marginMode=v??'isolated')),
       _field(_time,'تایم‌فریم'),_field(_margin,'مارجین (USD)',number:true),_field(_lev,'اهرم',number:true),_field(_entry,'قیمت ورود',number:true),_field(_stop,'حد ضرر (اختیاری)',number:true),_field(_target,'حد سود (اختیاری)',number:true),_field(_fee,'کارمزد به ازای هر ۱۰۰ دلار حجم',number:true),_field(_rate,'نرخ دلار به تومان (اختیاری)',number:true),
       _field(_setup,'ستاپ ورود'),_field(_reason,'دلیل ورود',lines:2),_field(_motivation,'وضعیت ذهنی هنگام ورود',lines:2),_field(_scenario,'سناریوی مورد انتظار',lines:2),
     ]))),
-    actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('انصراف')),FilledButton(onPressed:() async {
-      final marketSymbol=await MarketSymbolsRepository().findSymbol(_symbol.text);
-      if(marketSymbol!=null){
-        _symbol.text=marketSymbol.symbol;
-        if(_entry.text.trim().isEmpty)_entry.text=marketSymbol.lastPrice.toString();
-      }
+    actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('انصراف')),FilledButton(onPressed:(){
       final m=_num(_margin),l=_num(_lev),e=_num(_entry),f=_num(_fee),r=_num(_rate);
       if(_symbol.text.trim().isEmpty||m==null||m<=0||l==null||l<=0||e==null||e<=0||f==null||f<0||r==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('نماد، مارجین، اهرم و قیمت ورود را معتبر وارد کنید.')));return;}
       final stop=_stop.text.trim().isEmpty?null:_num(_stop),target=_target.text.trim().isEmpty?null:_num(_target);

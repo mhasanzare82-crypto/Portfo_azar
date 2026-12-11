@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../models/trade.dart';
-import '../calculators/pnl_calculator.dart';
 import '../models/experience.dart';
 import '../models/custom_field.dart';
 import '../repositories/experience_repository.dart';
@@ -13,10 +12,9 @@ import 'trade_edit_dialog.dart';
 
 class TradeDetailsPage extends StatefulWidget {
   final Trade trade;
-  final double livePrice;
   final Future<void> Function() onChanged;
   final Future<void> Function()? onClose;
-  const TradeDetailsPage({super.key,required this.trade,required this.livePrice,required this.onChanged,this.onClose});
+  const TradeDetailsPage({super.key,required this.trade,required this.onChanged,this.onClose});
   @override State<TradeDetailsPage> createState()=>_TradeDetailsPageState();
 }
 
@@ -118,10 +116,10 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           _row('وضعیت',t.tradeStatus==TradeStatus.open?'باز':'بسته'),
           _row('جهت',t.tradeDirection==TradeDirection.long?'لانگ':'شورت'),
           _row('نوع',t.tradeType==TradeType.scalp?'اسکالپ':'روزانه'),
-          _row('قیمت ورود',_n(t.entryPrice)),_row('قیمت فعلی/خروج',_n(t.tradeStatus==TradeStatus.open?widget.livePrice:t.exitPrice)),
+          _row('قیمت ورود',_n(t.entryPrice)),_row('قیمت خروج',t.tradeStatus==TradeStatus.closed?_n(t.exitPrice):'هنوز ثبت نشده'),
           _row('مارجین','${t.marginAmount} USD'),_row('اهرم','${t.leverageValue}x'),
           _row('حجم','${t.volumeAmount} USD'),_row('حد ضرر',_n(t.stopPrice)),_row('حد سود',_n(t.targetPrice)),
-          _row('کارمزد','${t.tradeFee} USD'),_row('سود/زیان',t.tradeStatus==TradeStatus.closed?'${t.finalPnl} USD':'${PnlCalculator.netPnl(t,widget.livePrice).toStringAsFixed(2)} USD'),
+          _row('کارمزد','${t.tradeFee} USD'),_row('سود/زیان',t.tradeStatus==TradeStatus.closed?'${t.finalPnl} USD':'پس از ثبت قیمت خروج محاسبه می‌شود'),
           _row('نسبت ریسک به بازده',t.tradeRiskReward.toStringAsFixed(2)),
           _row('زمان ورود',t.entryTime.toLocal().toString()),
         ]),
