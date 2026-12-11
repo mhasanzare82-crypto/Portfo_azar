@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../core/decimal_settings_store.dart';
-import '../../../widgets/decimal_settings_button.dart';
 import '../models/asset.dart';
 import '../repositories/account_repository.dart';
 import '../repositories/asset_repository.dart';
