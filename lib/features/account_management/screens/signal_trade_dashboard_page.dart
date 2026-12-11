@@ -283,7 +283,7 @@ class _SignalTradeDashboardPageState extends State<SignalTradeDashboardPage> {
                     child: Icon(asset.assetEnabled ? Icons.currency_exchange : Icons.pause_rounded,
                       color: asset.assetEnabled ? const Color(0xFF39C6A5) : Colors.white54),
                   ),
-                  title: Text(asset.assetSymbol, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  title: AppEnglishText(asset.assetSymbol, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(asset.assetName, style: const TextStyle(color: Colors.white54, fontSize: 12)),
                   trailing: PopupMenuButton<String>(
                     onSelected: (value) async {
