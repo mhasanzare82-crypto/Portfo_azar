@@ -14,7 +14,7 @@ class PortfoAzarApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'Portfo Azar',
+        title: 'پورتفو اصلی',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
             seedColor: const Color(0xFF246BFD),
