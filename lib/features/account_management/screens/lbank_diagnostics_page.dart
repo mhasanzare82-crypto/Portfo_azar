@@ -102,7 +102,7 @@ class _LBankDiagnosticsPageState extends State<LBankDiagnosticsPage> {
 
     try {
       await executeStep(1, () async {
-        final result = await LBankFuturesService.fetchAll(retries: 0)
+        final result = await LBankFuturesService.fetchAll()
             .timeout(const Duration(seconds: 25));
         symbols = result;
         _receivedCount = result.length;
