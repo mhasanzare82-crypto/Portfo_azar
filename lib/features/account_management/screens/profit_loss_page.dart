@@ -1,5 +1,8 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import '../../../core/market_data/market_data_service.dart';
+import '../../../core/number_formatting/number_format_settings.dart';
 import '../repositories/profit_loss_repository.dart';
 
 class ProfitLossPage extends StatefulWidget {
@@ -11,17 +14,44 @@ class ProfitLossPage extends StatefulWidget {
 
 class _ProfitLossPageState extends State<ProfitLossPage> {
   final _repository = ProfitLossRepository();
-  Map<String, double> _summary = {};
+  Map<String, Object?> _summary = {};
   bool _loading = true;
+  bool _refreshing = false;
+  bool _refreshAgain = false;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
+    MarketDataService.instance.addListener(_onMarketDataChanged);
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _loading = true);
+  @override
+  void dispose() {
+    MarketDataService.instance.removeListener(_onMarketDataChanged);
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onMarketDataChanged() {
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer(const Duration(milliseconds: 700), () {
+      if (_refreshing) {
+        _refreshAgain = true;
+      } else {
+        _load(showLoading: false);
+      }
+    });
+  }
+
+  Future<void> _load({bool showLoading = true}) async {
+    if (_refreshing) {
+      _refreshAgain = true;
+      return;
+    }
+    _refreshing = true;
+    if (showLoading && mounted) setState(() => _loading = true);
     try {
       final summary = await _repository.getProfitLossSummary();
       if (!mounted) return;
@@ -35,11 +65,20 @@ class _ProfitLossPageState extends State<ProfitLossPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('خطا در دریافت سود و زیان: $error')),
       );
+    } finally {
+      _refreshing = false;
+      if (_refreshAgain && mounted) {
+        _refreshAgain = false;
+        _refreshTimer?.cancel();
+        _refreshTimer = Timer(const Duration(milliseconds: 250),
+            () => _load(showLoading: false));
+      }
     }
   }
 
+  double _value(String key) => (_summary[key] as num?)?.toDouble() ?? 0;
   String _money(String key) =>
-      '\$' + (_summary[key] ?? 0).toStringAsFixed(2);
+      NumberFormatSettings.instance.formatDollar(_value(key));
 
   Widget _period(String title, String prefix) => Card(
         child: Padding(
@@ -49,6 +88,17 @@ class _ProfitLossPageState extends State<ProfitLossPage> {
             children: [
               Text(title, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
+              ListTile(
+                dense: true,
+                title: const Text('سود و زیان تحقق‌یافته'),
+                trailing: Text(_money('${prefix}_realized_net')),
+              ),
+              ListTile(
+                dense: true,
+                title: const Text('سود و زیان شناور معاملات باز'),
+                trailing: Text(_money('${prefix}_floating_net')),
+              ),
+              const Divider(),
               ListTile(
                 dense: true,
                 title: const Text('مجموع سود'),
@@ -72,9 +122,19 @@ class _ProfitLossPageState extends State<ProfitLossPage> {
         ),
       );
 
+  List<String> get _missingSymbols =>
+      (_summary['missing_symbols'] as List?)
+          ?.map((value) => value.toString())
+          .toList() ?? const [];
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('مدیریت سود و زیان')),
+        appBar: AppBar(
+          title: const Text('مدیریت سود و زیان'),
+          actions: [
+            IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          ],
+        ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : RefreshIndicator(
@@ -87,12 +147,36 @@ class _ProfitLossPageState extends State<ProfitLossPage> {
                     _period('عملکرد ماه جاری', 'month'),
                     _period('عملکرد کل حساب', 'total'),
                     Card(
-                      child: ListTile(
-                        title: const Text('تعداد معاملات بسته‌شده'),
-                        trailing: Text(
-                          (_summary['closed_trade_count'] ?? 0)
-                              .toStringAsFixed(0),
+                      child: Column(
+                        children: [
+                          ListTile(
+                            title: const Text('تعداد معاملات بسته‌شده'),
+                            trailing: Text(_value('closed_trade_count').toStringAsFixed(0)),
+                          ),
+                          ListTile(
+                            title: const Text('تعداد معاملات باز'),
+                            trailing: Text(_value('open_trade_count').toStringAsFixed(0)),
+                          ),
+                          ListTile(
+                            title: const Text('معاملات باز دارای قیمت زنده'),
+                            trailing: Text('${_value('priced_open_trade_count').toStringAsFixed(0)} از ${_value('open_trade_count').toStringAsFixed(0)}'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_missingSymbols.isNotEmpty)
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.warning_amber_outlined),
+                          title: const Text('محاسبه شناور ناقص است'),
+                          subtitle: Text('قیمت این نمادها موجود نیست: ${_missingSymbols.join(', ')}'),
                         ),
+                      ),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text(
+                        'سود معاملات بسته بر اساس زمان خروج و سود/زیان شناور معاملات باز بر اساس زمان ورود همان معامله در بازه‌های زمانی منظور می‌شود.',
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
                   ],
