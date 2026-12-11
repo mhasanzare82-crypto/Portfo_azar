@@ -14,6 +14,7 @@ on:
       - lbank-price-live
       - setting
       - feature/trade-profit-targets-standalone
+      - feature/typography-settings
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
