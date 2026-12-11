@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'database/app_database.dart';
+import 'core/number_formatting/number_format_settings.dart';
 import 'features/account_management/screens/account_management_page.dart';
 
 Future<void> main() async {
@@ -13,6 +14,7 @@ Future<void> main() async {
     databaseFactory = databaseFactoryFfiWeb;
   }
   await AppDatabase.instance.database;
+  await NumberFormatSettings.instance.load();
   runApp(const PortfoAzarApp());
 }
 

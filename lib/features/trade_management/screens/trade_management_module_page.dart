@@ -1,3 +1,4 @@
+import '../../../core/number_formatting/number_format_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/trade.dart';
@@ -105,8 +106,8 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
   Widget _overview()=>RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(16),children:[
     _metric('معاملات باز',_open.length.toString(),Icons.lock_open),
     _metric('معاملات بسته',_closed.length.toString(),Icons.lock),
-    _metric('سرمایه درگیر معاملات باز','${_sumMargin(_open).toStringAsFixed(2)} USD',Icons.account_balance_wallet_outlined),
-    _metric('سود و زیان تحقق‌یافته','${_sumPnl(_closed).toStringAsFixed(2)} USD',Icons.show_chart),
+    _metric('سرمایه درگیر معاملات باز','${NumberFormatSettings.instance.formatNumber(_sumMargin(_open))} USD',Icons.account_balance_wallet_outlined),
+    _metric('سود و زیان تحقق‌یافته','${NumberFormatSettings.instance.formatNumber(_sumPnl(_closed))} USD',Icons.show_chart),
     Card(child:ListTile(leading:const Icon(Icons.tune),title:const Text('تنظیمات معامله'),subtitle:const Text('مدیریت فیلدهای اختصاصی و چک‌لیست پیش از معامله'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TradeSetupPage())))),
     const SizedBox(height:12),const Text('آخرین معاملات',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     ...[..._open,..._closed].take(5).map((t)=>_tradeCard(t,isOpen:t.tradeStatus==TradeStatus.open)),
@@ -117,10 +118,10 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
     final pnl=t.finalPnl;
     return Card(child:ListTile(
       title:Text(t.assetSymbol,style:const TextStyle(fontWeight:FontWeight.bold)),
-      subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${t.marginAmount.toStringAsFixed(2)} USD مارجین • ${t.leverageValue}x • ${t.entryPrice?.toStringAsFixed(4)??'—'}'),
+      subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${NumberFormatSettings.instance.formatNumber(t.marginAmount)} USD مارجین • ${t.leverageValue}x • ${t.entryPrice == null ? '—' : NumberFormatSettings.instance.formatNumber(t.entryPrice!)}'),
       trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(isOpen?'باز':'بسته',style:TextStyle(color:isOpen?Colors.blue:Colors.grey)),
-        if(!isOpen)Text('${pnl.toStringAsFixed(2)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
+        if(!isOpen)Text('${NumberFormatSettings.instance.formatNumber(pnl)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
       ]),
       onTap:()=>_showDetails(t),
       onLongPress:()=>_deleteTrade(t),

@@ -1,3 +1,4 @@
+import '../../../core/number_formatting/number_format_settings.dart';
 import 'package:flutter/material.dart';
 import '../models/asset.dart';
 import '../repositories/account_repository.dart';
@@ -52,7 +53,7 @@ class _AccountManagementModulePageState extends State<AccountManagementModulePag
     ));
   }
 
-  String _money(String key) => '\$' + (_settings[key] ?? 0).toStringAsFixed(2);
+  String _money(String key) => NumberFormatSettings.instance.formatDollar(_settings[key] ?? 0);
 
   Future<void> _editSettings() async {
     final controller = TextEditingController(

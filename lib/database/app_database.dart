@@ -11,7 +11,7 @@ class AppDatabase {
     final root = await getDatabasesPath();
     _db = await openDatabase(
       p.join(root, 'portfo_azar.db'),
-      version: 6,
+      version: 7,
       onConfigure: (db) async { await db.execute('PRAGMA foreign_keys = ON'); },
       onCreate: (db, version) async {
         await db.execute(
@@ -22,6 +22,7 @@ class AppDatabase {
         );
         await _createTradesSchema(db);
         await _createProjectAddressBookTable(db);
+        await _createAppSettingsTable(db);
         await db.insert('assets', {
           'asset_symbol': 'GOLDUSDT',
           'asset_name': 'Gold USDT',
@@ -47,9 +48,21 @@ class AppDatabase {
         if (oldVersion < 6) {
           await db.execute('DROP TABLE IF EXISTS lbank_futures_symbols');
         }
+        if (oldVersion < 7) {
+          await _createAppSettingsTable(db);
+        }
       },
     );
     return _db!;
+  }
+
+  Future<void> _createAppSettingsTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings (
+        setting_key TEXT PRIMARY KEY,
+        setting_value TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> _createProjectAddressBookTable(DatabaseExecutor db) async {

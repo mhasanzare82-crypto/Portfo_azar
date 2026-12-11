@@ -1,3 +1,4 @@
+import '../../../core/number_formatting/number_format_settings.dart';
 import 'package:flutter/material.dart';
 
 import '../models/lbank_ticker.dart';
@@ -143,8 +144,7 @@ class _MarketTickerTile extends StatelessWidget {
   final String symbol;
   final LBankTicker? ticker;
 
-  String _price(double value) =>
-      value >= 1000 ? value.toStringAsFixed(2) : value.toStringAsPrecision(8);
+  String _price(double value) => NumberFormatSettings.instance.formatNumber(value);
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +173,7 @@ class _MarketTickerTile extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  change == null ? '—' : '${(change * 100).toStringAsFixed(2)}%',
+                  change == null ? '—' : '${NumberFormatSettings.instance.formatPercent(change * 100)}',
                   style: TextStyle(
                     color: positive ? Colors.green : Colors.red,
                     fontSize: 12,

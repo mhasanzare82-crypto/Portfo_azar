@@ -1,3 +1,4 @@
+import '../../../core/number_formatting/number_format_settings.dart';
 import 'package:flutter/material.dart';
 import '../repositories/profit_targets_repository.dart';
 
@@ -70,8 +71,8 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
     final parsed = double.tryParse(value.trim().replaceAll(',', '.'));
     return parsed != null && parsed.isFinite ? parsed : null;
   }
-  String _format(double value) => value.toStringAsFixed(2);
-  String _money(double value) => '\$' + value.toStringAsFixed(2);
+  String _format(double value) => NumberFormatSettings.instance.formatNumber(value);
+  String _money(double value) => NumberFormatSettings.instance.formatDollar(value);
 
   void _message(String value, [bool error = false]) {
     if (!mounted) return;
