@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../../core/market_data/market_data_service.dart';
 import '../../../core/number_formatting/number_format_settings.dart';
+import '../../../core/typography/app_numeric_text.dart';
 import 'package:flutter/material.dart';
 import '../repositories/profit_targets_repository.dart';
 
@@ -165,7 +166,7 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(children: [
       Expanded(child: Text(label)),
-      Text(value, textDirection: TextDirection.ltr,
+      AppNumericText(value, textDirection: TextDirection.ltr,
         style: TextStyle(fontWeight: FontWeight.w600, color: color)),
     ]),
   );
