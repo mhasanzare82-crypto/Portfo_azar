@@ -8,6 +8,7 @@ on:
       - feature/trade-management-complete
       - feature/lbank-futures-market-cache
       - feature/lbank-price
+      - feature/lbank-three-way-diagnostics
       - feature/trade-profit-targets-standalone
     paths:
       - '.github/workflows/build-apk.yml'
