@@ -8,7 +8,7 @@ import '../../trade_management/services/lbank_futures_service.dart';
 enum _CheckState { waiting, running, success, failed, skipped }
 
 class _DiagnosticStep {
-  _DiagnosticStep(this.title, {this.state = _CheckState.waiting, this.detail = ''});
+  _DiagnosticStep(this.title);
 
   final String title;
   _CheckState state;
