@@ -104,7 +104,7 @@ class BiQuoteAdapter extends HttpMarketProviderAdapter {
     final output = <MarketQuote>[];
     for (var i = 0; i < symbols.length; i += 80) {
       final batch = symbols.skip(i).take(80);
-      final uri = Uri.https('biquote.io', '/api/latest', {'symbols': batch.join(',')});
+      final uri = Uri(scheme: 'https', host: 'biquote.io', path: '/api/latest', queryParametersAll: {'symbols': batch});
       final data = await getJson(uri.toString());
       final ticks = data is List ? data : (data is Map ? (data['data'] ?? data['items'] ?? data['ticks'] ?? []) : []);
       if (ticks is! List) continue;
@@ -220,7 +220,7 @@ class BybitAdapter extends HttpMarketProviderAdapter {
         final row = Map<String, dynamic>.from(item);
         final symbol = (row['symbol'] ?? '').toString();
         final q = quote(symbol: symbol, price: row['lastPrice'], raw: row, quoteAsset: symbol.endsWith('USDT') ? 'USDT' : null,
-          change24h: row['price24hPcnt'] == null ? null : number(row['price24hPcnt'])! * 100,
+          change24h: number(row['price24hPcnt']) == null ? null : number(row['price24hPcnt'])! * 100,
           high24h: row['highPrice24h'], low24h: row['lowPrice24h'], volume24h: row['turnover24h'], updatedAt: row['ts']);
         if (q != null) out.add(q);
       }
