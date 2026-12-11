@@ -1,9 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'database/app_database.dart';
 import 'features/account_management/screens/account_management_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) {
+    // Web preview stores its isolated database in this browser's IndexedDB.
+    // Android continues using the native sqflite factory unchanged.
+    databaseFactory = databaseFactoryFfiWeb;
+  }
   await AppDatabase.instance.database;
   runApp(const PortfoAzarApp());
 }
