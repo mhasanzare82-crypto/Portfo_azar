@@ -134,7 +134,7 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
         'symbolCount': 0,
         'missingTimestampCount': null,
         'invalidTimestampCount': null,
-undefined        'endpoints': _endpoints[provider.id] ?? const [],
+        'endpoints': _endpoints[provider.id] ?? const [],
         'requests': provider is HttpMarketProviderAdapter ? List<Map<String, dynamic>>.from(provider.requestDiagnostics) : const [],
         'error': message,
       };
