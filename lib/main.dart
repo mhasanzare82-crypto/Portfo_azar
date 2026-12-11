@@ -31,10 +31,67 @@ class PortfoAzarApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         title: 'پورتفو اصلی',
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF246BFD),
-          ),
           useMaterial3: true,
+          brightness: Brightness.dark,
+          scaffoldBackgroundColor: const Color(0xFF10151D),
+          colorScheme: const ColorScheme.dark(
+            primary: Color(0xFF39C6A5),
+            onPrimary: Color(0xFF071B17),
+            secondary: Color(0xFF39C6A5),
+            surface: Color(0xFF1A222E),
+            onSurface: Color(0xFFE8EEF5),
+            error: Color(0xFFFF6B75),
+          ),
+          appBarTheme: const AppBarTheme(
+            backgroundColor: Color(0xFF10151D),
+            foregroundColor: Color(0xFFE8EEF5),
+            elevation: 0,
+            centerTitle: false,
+            titleTextStyle: TextStyle(
+              color: Color(0xFFE8EEF5),
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          cardTheme: CardThemeData(
+            color: const Color(0xFF1A222E),
+            elevation: 0,
+            margin: const EdgeInsets.only(bottom: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: Color(0xFF293444)),
+            ),
+          ),
+          listTileTheme: const ListTileThemeData(
+            iconColor: Color(0xFF39C6A5),
+            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+            textColor: Color(0xFFE8EEF5),
+          ),
+          dividerTheme: const DividerThemeData(color: Color(0xFF293444)),
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true,
+            fillColor: const Color(0xFF151D28),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF354255)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF354255)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF39C6A5), width: 1.5),
+            ),
+          ),
+          floatingActionButtonTheme: const FloatingActionButtonThemeData(
+            backgroundColor: Color(0xFF39C6A5),
+            foregroundColor: Color(0xFF071B17),
+          ),
+          snackBarTheme: const SnackBarThemeData(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Color(0xFF293444),
+          ),
         ),
         // Persian is the app's primary language: inherit RTL throughout the UI.
         builder: (context, child) => Directionality(
