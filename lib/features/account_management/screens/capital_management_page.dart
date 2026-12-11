@@ -38,7 +38,7 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
   Future<void> _load() async {
     if(_refreshInFlight)return;
     _refreshInFlight=true;
-    if (mounted) setState(() { _loading = true; _error = null; });
+    if (mounted && _summary.isEmpty) setState(() { _loading = true; _error = null; });
     try {
       final result = await _repository.getCapitalSummary();
       if (!mounted) return;
