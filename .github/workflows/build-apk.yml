@@ -7,6 +7,7 @@ on:
       - feature/account-management-integrated
       - feature/trade-management-complete
       - feature/lbank-futures-market-cache
+      - feature/lbank-price
       - feature/trade-profit-targets-standalone
     paths:
       - '.github/workflows/build-apk.yml'
@@ -61,7 +62,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Portfo-asli-lbank-v3-address-book-apk
+          name: Portfo-jadid-lbank-price-apk-v2
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
