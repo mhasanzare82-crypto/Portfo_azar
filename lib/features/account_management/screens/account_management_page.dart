@@ -4,6 +4,7 @@ import '../repositories/account_repository.dart';
 import '../repositories/asset_repository.dart';
 import 'profit_targets_page.dart';
 import 'capital_management_page.dart';
+import 'settings_page.dart';
 import '../../../features/trade_management/screens/trade_management_page.dart';
 
 class AccountManagementPage extends StatefulWidget {
@@ -179,7 +180,19 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('مدیریت حساب')),
+    appBar: AppBar(
+      title: const Text('مدیریت حساب'),
+      actions: [
+        IconButton(
+          tooltip: 'تنظیمات',
+          icon: const Icon(Icons.settings_outlined),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SettingsPage()),
+          ),
+        ),
+      ],
+    ),
     body: _loading
         ? const Center(child: CircularProgressIndicator())
         : RefreshIndicator(
