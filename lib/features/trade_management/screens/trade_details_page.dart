@@ -5,6 +5,7 @@ import '../../../widgets/decimal_settings_button.dart';
 import '../models/trade.dart';
 import '../calculators/pnl_calculator.dart';
 import '../services/live_prices_service.dart';
+import '../../../core/live_price_settings_store.dart';
 import '../../../widgets/signed_number_style.dart';
 import '../models/experience.dart';
 import '../models/custom_field.dart';
@@ -43,8 +44,21 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
   bool _priceRequestInFlight = false;
   DateTime? _lastLivePriceAt;
   final _tradeRepo=TradeRepository();
-  @override void initState(){super.initState();_livePrice=widget.livePrice;_lastLivePriceAt=widget.livePrice>0?DateTime.now():null;DecimalSettingsStore.instance.loadPage('trade_details').then((_) { if (mounted) setState(() {}); });_load();if(widget.trade.tradeStatus==TradeStatus.open){_refreshLivePrice();_livePriceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_refreshLivePrice());}}
-  @override void dispose(){_livePriceTimer?.cancel();for(final c in [..._customControllers.values,..._preControllers.values]){c.dispose();}super.dispose();}
+  final _livePriceSettings=LivePriceSettingsStore.instance;
+  @override void initState(){super.initState();_livePrice=widget.livePrice;_lastLivePriceAt=widget.livePrice>0?DateTime.now():null;DecimalSettingsStore.instance.loadPage('trade_details').then((_) { if (mounted) setState(() {}); });_load();if(widget.trade.tradeStatus==TradeStatus.open){_livePriceSettings.intervalSeconds.addListener(_onLivePriceIntervalChanged);_initializeLivePriceUpdates();}}
+  @override void dispose(){_livePriceTimer?.cancel();_livePriceSettings.intervalSeconds.removeListener(_onLivePriceIntervalChanged);for(final c in [..._customControllers.values,..._preControllers.values]){c.dispose();}super.dispose();}
+  void _onLivePriceIntervalChanged(){_restartLivePriceTimer();}
+  Future<void> _initializeLivePriceUpdates() async {
+    await _livePriceSettings.load();
+    if (!mounted || widget.trade.tradeStatus != TradeStatus.open) return;
+    _refreshLivePrice();
+    _restartLivePriceTimer();
+  }
+  void _restartLivePriceTimer(){
+    _livePriceTimer?.cancel();
+    if(!mounted || widget.trade.tradeStatus!=TradeStatus.open)return;
+    _livePriceTimer=Timer.periodic(Duration(seconds:_livePriceSettings.intervalSeconds.value),(_)=>_refreshLivePrice());
+  }
   Future<void> _refreshLivePrice() async {
     if (_priceRequestInFlight || widget.trade.tradeStatus != TradeStatus.open) return;
     _priceRequestInFlight = true;
