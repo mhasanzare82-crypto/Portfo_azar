@@ -183,7 +183,8 @@ class MarketDataGateway extends ChangeNotifier {
   }
 
   Future<void> refreshProvider(String id) async {
-    final provider = _providers.where((p) => p.id == id).firstOrNull;
+    final matches = _providers.where((p) => p.id == id);
+    final provider = matches.isEmpty ? null : matches.first;
     if (provider == null || !isEnabled(id)) return;
     final old = _statuses[id] ?? const MarketProviderStatus();
     _statuses[id] = old.copyWith(loading: true, clearError: true);
