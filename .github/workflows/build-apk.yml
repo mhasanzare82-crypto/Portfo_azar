@@ -6,6 +6,7 @@ on:
       - feature/account-management-integrated
       - feature/trade-management-complete
       - feature/trade-profit-targets-standalone
+      - bugfix/disable-live-pnl-history-samples
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
