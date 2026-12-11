@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/live_price_settings_store.dart';
 import '../../../core/decimal_settings_store.dart';
 import '../../../widgets/decimal_settings_button.dart';
 import '../repositories/profit_targets_repository.dart';
@@ -21,6 +23,9 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
   bool _dailyEdited = false;
   bool _weeklyEdited = false;
   bool _monthlyEdited = false;
+  Timer? _priceTimer;
+  bool _summaryRequestInFlight = false;
+  final _priceSettings = LivePriceSettingsStore.instance;
 
   @override
   void initState() {
@@ -28,11 +33,30 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
     DecimalSettingsStore.instance.loadPage('profit_targets').then((_) {
       if (mounted) setState(() {});
     });
-    _load();
+    _priceSettings.intervalSeconds.addListener(_restartPriceTimer);
+    _initializeLiveSummary();
+  }
+
+  Future<void> _initializeLiveSummary() async {
+    await _priceSettings.load();
+    if (!mounted) return;
+    await _load();
+    _restartPriceTimer();
+  }
+
+  void _restartPriceTimer() {
+    _priceTimer?.cancel();
+    if (!mounted) return;
+    _priceTimer = Timer.periodic(
+      Duration(seconds: _priceSettings.intervalSeconds.value),
+      (_) => _load(),
+    );
   }
 
   @override
   void dispose() {
+    _priceTimer?.cancel();
+    _priceSettings.intervalSeconds.removeListener(_restartPriceTimer);
     _dailyController.dispose();
     _weeklyController.dispose();
     _monthlyController.dispose();
@@ -40,6 +64,8 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
   }
 
   Future<void> _load() async {
+    if (_summaryRequestInFlight) return;
+    _summaryRequestInFlight = true;
     try {
       final data = await _repository.getSummary();
       if (!mounted) return;
@@ -57,6 +83,8 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
       if (!mounted) return;
       setState(() => _loading = false);
       _message('دریافت اطلاعات تارگت‌ها ناموفق بود: $error', true);
+    } finally {
+      _summaryRequestInFlight = false;
     }
   }
 
@@ -172,6 +200,8 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
             'month_pnl': 'سود/زیان این ماه',
             'month_target_amount': 'مبلغ تارگت این ماه',
             'month_progress': 'درصد تحقق این ماه',
+            'open_floating_pnl': 'سود و زیان شناور معاملات باز',
+            'open_floating_roi_percent': 'درصد بازده شناور معاملات باز',
           },
           onChanged: () => setState(() {}),
         ),
@@ -196,6 +226,34 @@ class _ProfitTargetsPageState extends State<ProfitTargetsPage> {
           label: Text(_saving ? 'در حال ذخیره...' : 'ذخیره تارگت‌ها'),
         ),
         const SizedBox(height: 24),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('سود و زیان لحظه‌ای معاملات باز', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _valueRow(
+                  'سود/زیان شناور',
+                  _money(_summary['open_floating_pnl'] ?? 0, 'open_floating_pnl') + ' USD',
+                  signedNumberColor(context, _summary['open_floating_pnl'] ?? 0),
+                ),
+                _valueRow(
+                  'درصد بازده شناور',
+                  _format(_summary['open_floating_roi_percent'] ?? 0, 'open_floating_roi_percent') + '%',
+                  signedNumberColor(context, _summary['open_floating_roi_percent'] ?? 0),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'این مقادیر با قیمت لحظه‌ای LBank و طبق فاصله به‌روزرسانی تعیین‌شده در تنظیمات محاسبه می‌شوند. در صورت قطعی ارتباط، ممکن است موقتاً صفر نمایش داده شوند.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         Text('عملکرد تارگت‌ها', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
         _performance('امروز', 'today', 'today_pnl', 'daily_target_amount', 'daily_progress'),
