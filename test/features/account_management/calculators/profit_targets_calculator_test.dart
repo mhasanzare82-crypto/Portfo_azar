@@ -16,6 +16,21 @@ void main() {
     test('uses persisted PnL when available', () {
       expect(ProfitTargetsCalculator.tradePnl({'final_pnl': 12.5}), 12.5);
     });
+    test('calculates floating PnL for open long and short trades', () {
+      expect(ProfitTargetsCalculator.openTradePnl({
+        'trade_direction': 'long', 'entry_price': 100, 'volume_amount': 100,
+        'fee_per_hundred': 1,
+      }, 110), 9);
+      expect(ProfitTargetsCalculator.openTradePnl({
+        'trade_direction': 'short', 'entry_price': 100, 'volume_amount': 100,
+        'fee_per_hundred': 1,
+      }, 90), 9);
+    });
+    test('returns zero for invalid live market price', () {
+      expect(ProfitTargetsCalculator.openTradePnl({
+        'trade_direction': 'long', 'entry_price': 100, 'volume_amount': 100,
+      }, 0), 0);
+    });
     test('recalculates long and short PnL when persisted value is zero', () {
       expect(ProfitTargetsCalculator.tradePnl({
         'final_pnl': 0, 'trade_direction': 'long', 'entry_price': 100,
