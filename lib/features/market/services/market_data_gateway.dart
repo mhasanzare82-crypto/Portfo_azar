@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../../database/app_database.dart';
 import '../models/market_quote.dart';
 import '../providers/market_provider_adapters.dart';
+import 'lbank_market_service.dart';
 
 class MarketProviderStatus {
   final bool enabled;
@@ -51,6 +52,7 @@ class MarketDataGateway extends ChangeNotifier {
   Timer? _timer;
   bool _initialized = false;
   bool _refreshing = false;
+  bool _lbankListenerAttached = false;
   int _refreshIntervalSeconds = 30;
 
   List<MarketProviderAdapter> get providers => List.unmodifiable(_providers);
@@ -98,6 +100,10 @@ class MarketDataGateway extends ChangeNotifier {
       _statuses[provider.id] = MarketProviderStatus(enabled: isEnabled(provider.id));
     }
     _initialized = true;
+    if (!_lbankListenerAttached) {
+      LBankMarketService.instance.addListener(_syncLbankQuotes);
+      _lbankListenerAttached = true;
+    }
     notifyListeners();
     if (startPolling) {
       unawaited(refreshAll());
@@ -182,6 +188,24 @@ class MarketDataGateway extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _syncLbankQuotes() {
+    if (!isEnabled('lbank')) return;
+    final adapters = _providers.whereType<LBankAdapter>();
+    if (adapters.isEmpty) return;
+    final quotes = adapters.first.snapshot();
+    if (quotes.isEmpty) return;
+    _quotesByProvider['lbank'] = quotes;
+    final old = _statuses['lbank'] ?? const MarketProviderStatus();
+    _statuses['lbank'] = old.copyWith(
+      enabled: true,
+      loading: false,
+      quoteCount: quotes.length,
+      lastSuccessAt: DateTime.now(),
+      clearError: true,
+    );
+    notifyListeners();
+  }
+
   bool _isTransient(Object error) {
     final message = error.toString().toLowerCase();
     return message.contains('timeout') ||
@@ -260,6 +284,10 @@ class MarketDataGateway extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
+    if (_lbankListenerAttached) {
+      LBankMarketService.instance.removeListener(_syncLbankQuotes);
+      _lbankListenerAttached = false;
+    }
     super.dispose();
   }
 }
