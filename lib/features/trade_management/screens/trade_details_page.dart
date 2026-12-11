@@ -117,8 +117,16 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
       body:_loading?const Center(child:CircularProgressIndicator()):AnimatedBuilder(
         animation: MarketDataService.instance,
         builder: (context, _) {
-          final livePrice = t.tradeStatus == TradeStatus.open
+          final candidatePrice = t.tradeStatus == TradeStatus.open
               ? MarketDataService.instance.priceFor(t.assetSymbol)
+              : null;
+          final updatedAt = t.tradeStatus == TradeStatus.open
+              ? MarketDataService.instance.updatedAtFor(t.assetSymbol)
+              : null;
+          final livePrice = candidatePrice != null && candidatePrice > 0 &&
+                  updatedAt != null &&
+                  DateTime.now().difference(updatedAt) <= const Duration(minutes: 2)
+              ? candidatePrice
               : null;
           final livePnl = livePrice == null ? null : PnlCalculator.netPnl(t, livePrice);
           final liveRoi = livePnl == null || t.marginAmount <= 0
