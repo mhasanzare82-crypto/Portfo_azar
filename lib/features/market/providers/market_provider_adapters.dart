@@ -133,20 +133,33 @@ class LBankAdapter implements MarketProviderAdapter {
   @override String get id => 'lbank';
   @override String get name => 'LBank Futures';
 
+  List<MarketQuote> snapshot() => LBankMarketService.instance.tickers.values
+      .where((t) => t.lastPrice > 0)
+      .map((t) => MarketQuote.fromValues(
+        providerId: id,
+        providerName: name,
+        symbol: t.symbol,
+        quoteAsset: 'USDT',
+        price: t.lastPrice,
+        priceKind: 'Last',
+        updatedAt: t.updatedAt.toUtc(),
+        change24hPct: t.change24h == null ? null : t.change24h! * 100,
+        high24h: t.high24h,
+        low24h: t.low24h,
+        volume24h: t.volume24h,
+        markPrice: t.markPrice,
+        indexPrice: t.indexPrice,
+        raw: {'markPrice': t.markPrice, 'indexPrice': t.indexPrice, 'fundingRate': t.fundingRate},
+      )).toList();
+
   @override
   Future<List<MarketQuote>> fetch({String? apiKey}) async {
     final service = LBankMarketService.instance;
     await service.initialize(forceRefresh: service.symbols.isEmpty);
-    if (service.symbols.isEmpty) throw Exception(service.lastError ?? 'LBank returned no futures symbols');
-    return service.tickers.values.where((t) => t.lastPrice > 0).map((t) =>
-      MarketQuote.fromValues(
-        providerId: id, providerName: name, symbol: t.symbol, quoteAsset: 'USDT',
-        price: t.lastPrice, priceKind: 'Last', updatedAt: t.updatedAt.toUtc(),
-        change24hPct: t.change24h == null ? null : t.change24h! * 100,
-        high24h: t.high24h, low24h: t.low24h, volume24h: t.volume24h,
-        markPrice: t.markPrice, indexPrice: t.indexPrice,
-        raw: {'markPrice': t.markPrice, 'indexPrice': t.indexPrice, 'fundingRate': t.fundingRate},
-      )).toList();
+    if (service.symbols.isEmpty) {
+      throw Exception(service.lastError ?? 'LBank returned no futures symbols');
+    }
+    return snapshot();
   }
 }
 
