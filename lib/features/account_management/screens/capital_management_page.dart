@@ -1,4 +1,3 @@
-import '../../../core/number_formatting/number_format_settings.dart';
 import 'package:flutter/material.dart';
 import '../repositories/capital_management_repository.dart';
 
