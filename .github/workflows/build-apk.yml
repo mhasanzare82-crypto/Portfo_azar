@@ -73,8 +73,8 @@ jobs:
           content = gradle_file.read_text()
           import re
           updated, count = re.subn(
-              r'(?m)^(\\s*compileSdk(?:Version)?\\s*(?:=\\s*)?)(?:flutter\\.compileSdkVersion|[0-9]+)',
-              r'\\g<1>36',
+              r'(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)(?:flutter\.compileSdkVersion|[0-9]+)',
+              r'\g<1>36',
               content,
           )
           if count != 1:
