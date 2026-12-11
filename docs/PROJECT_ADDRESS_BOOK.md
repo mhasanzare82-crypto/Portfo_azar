@@ -1,91 +1,74 @@
 # دفترچه آدرس پروژه Portfo_jadid
 
-این سند مرجع ساختار پروژه است و باید با هر ایجاد فایل، شاخه، قابلیت، تغییر مسیر یا ادغام به‌روزرسانی شود.
+این سند مرجع ساختار پروژه است و باید با هر تغییر در شاخه‌ها، قابلیت‌ها، مسیر فایل‌ها یا ادغام‌ها به‌روزرسانی شود. نسخه داخل برنامه از فهرست نسخه‌ای قابلیت‌ها و شاخه‌ها استفاده می‌کند و آن را در SQLite نگه می‌دارد.
 
-## قواعد ثبت
-- هر قابلیت اصلی یک صفحه/فایل Dart مستقل و یک شاخه توسعه مستقل دارد.
-- فایل‌های مشترک (پایگاه داده، مدل‌های عمومی، سرویس‌های زیرساختی و مسیریابی) در بخش مشترک باقی می‌مانند و در هر ماژول تکرار نمی‌شوند.
-- هیچ شاخه‌ای بدون بررسی اختلاف‌ها و تأیید وضعیت آزمون‌ها در `main` ادغام نمی‌شود.
-- وضعیت «ایجادشده» به معنی پیاده‌سازی یا تأیید عملکرد نیست.
-- دفترچه داخل برنامه باید از همین ساختار و سوابق تغذیه شود؛ این سند مرجع ثبت نسخه‌ای در Git است.
+## وضعیت بررسی
+- مخزن: \`mhasanzare82-crypto/Portfo_jadid\`
+- شاخه پیش‌فرض: \`main\`
+- تعداد شاخه‌های GitHub در زمان بررسی 2026-12-11: **24** (با احتساب main)
+- 23 شاخه توسعه در کنار main وجود دارد.
+- مقایسه شاخه‌ها با main نشان داد 6 شاخه واگرا و دارای commit منحصربه‌فرد هستند؛ 17 شاخه دیگر از نظر commit عقب‌ترند و commit منحصربه‌فردی نسبت به main ندارند.
+- «عقب‌تر از main» یعنی نوک شاخه در تاریخ بررسی در تاریخچه main قابل دسترسی بوده است؛ این برچسب به معنی آزمون عملکردی فایل‌ها نیست.
+- هیچ‌یک از شاخه‌های واگرا صرفاً به دلیل وجود در GitHub ادغام‌شده محسوب نمی‌شوند.
 
-## وضعیت مخزن در زمان شروع ثبت
-- مخزن: `mhasanzare82-crypto/Portfo_jadid`
-- شاخه پیش‌فرض: `main`
-- محتوای مشاهده‌شده در `main`: فقط `README.md`
-- شاخه مبنای کد برنامه برای ادامه این مرحله: `feature/trade-management-complete`
-- دلیل انتخاب شاخه مبنا: شامل ساختار Flutter، پایگاه داده، حساب و معاملات است؛ شروع از `main` فعلی باعث از دست رفتن کدهای برنامه در شاخه کاری می‌شد.
+## قواعد معماری
+- هر قابلیت باید نام روشن، فایل‌های مسئول و وضعیت توسعه/ادغام داشته باشد.
+- منطق مشترک (پایگاه داده، مدل‌ها، سرویس‌های زیرساختی و محاسبات مشترک) در یک محل نگهداری شود و در صفحات مستقل تکثیر نشود.
+- ایجاد شاخه جدید برای هر اصلاح کوچک لازم نیست؛ تغییرات کوچک و تأییدشده می‌توانند مستقیماً در فایل مربوط در main انجام شوند.
+- پیش از ادغام شاخه واگرا، اختلاف‌ها، آزمون‌ها و احتمال حذف قابلیت‌های موجود بررسی شوند.
+- وضعیت «فایل ایجاد شده» به معنی عملکرد تأییدشده نیست.
+- فهرست داخل برنامه در تنظیمات > دفترچه آدرس قرار دارد و قابلیت جست‌وجوی نام قابلیت، شاخه و مسیر فایل را ارائه می‌کند.
 
-## شاخه‌ها
-| نام شاخه | وضعیت ثبت‌شده | توضیح |
+## فهرست کامل شاخه‌ها
+| شاخه | قابلیت/موضوع | وضعیت نسبت به main |
 |---|---|---|
-| `main` | موجود | در زمان بررسی فقط README.md مشاهده شد |
-| `feature/account-management` | موجود | نسخه اولیه مدیریت حساب |
-| `feature/account-management-account-summary` | موجود | هم‌سرآیند با feature/account-management در زمان بررسی |
-| `feature/account-management-asset-management` | موجود | هم‌سرآیند با feature/account-management در زمان بررسی |
-| `feature/account-management-capital-management` | موجود | پیاده‌سازی اولیه محاسبه سرمایه |
-| `feature/account-management-integrated` | موجود | مدیریت سرمایه و تارگت به‌صورت یکپارچه |
-| `feature/account-management-profit-loss` | موجود | محاسبه سود و زیان |
-| `feature/account-management-profit-targets` | موجود | تارگت‌های سود |
-| `feature/trade-management-complete` | موجود | مبنای کد فعلی برنامه و شامل ماژول معاملات |
-| `Feature/lbank-perpetual-price` | موجود | قیمت قراردادهای دائمی LBank و تنظیمات مرتبط |
-| `feature/lbank-linear-perpetual-prices` | موجود | شاخه قیمت LBank |
-| `feature/per-field-decimal-settings` | موجود | تنظیمات اعشار فیلدها |
-| `feature/capital-management-module` | موجود | شاخه مرحله اولیه مدیریت سرمایه؛ مبنای شاخه مستقل بعدی |
-| `feature/capital-management-standalone` | موجود | شاخه مستقل برای فایل صفحه مدیریت سرمایه؛ از feature/capital-management-module منشعب شده است |
-| `feature/project-address-book` | موجود | شاخه اختصاصی دفترچه آدرس پروژه؛ مبنای زنجیره شاخه‌های مستقل بعدی |
-| `feature/account-management-standalone` | ایجاد شد | شاخه مستقل مدیریت حساب؛ بر پایه `feature/project-address-book` |
-| `feature/target-management-standalone` | ایجاد شد | شاخه مستقل مدیریت تارگت حساب (روزانه/هفتگی/ماهانه)؛ زنجیره توسعه پس از مدیریت حساب |
-| `feature/trade-management-standalone` | ایجاد شد | صفحه مستقل مدیریت معاملات با منطق مشترک و قابلیت انتخاب تب اولیه |
-| `feature/trade-overview-standalone` | ایجاد شد | ورودی مستقل صفحه نمای کلی معاملات؛ استفاده از منطق مشترک مدیریت معاملات |
-| `feature/open-trades-standalone` | ایجاد شد | ورودی مستقل صفحه معاملات باز؛ استفاده از منطق مشترک مدیریت معاملات |
-| `feature/new-trade-standalone` | ایجاد شد | ورودی مستقل ثبت معامله جدید؛ فرم اصلی در ماژول مشترک معاملات نگهداری می‌شود |
-| `feature/trade-history-standalone` | ایجاد شد | ورودی مستقل تاریخچه معاملات؛ استفاده از منطق مشترک مدیریت معاملات |
-| `feature/trade-profit-targets-standalone` | ایجاد شد | صفحه مستقل مدیریت قیمت تارگت سود معاملات باز |
+| \`main\` | نسخه اصلی برنامه | شاخه پیش‌فرض |
+| \`Feature/lbank-perpetual-price\` | قیمت قراردادهای دائمی LBank | واگرا؛ 68 جلو / 26 عقب |
+| \`bugfix/disable-live-pnl-history-samples\` | اصلاح نمونه‌های تاریخچه سود و زیان زنده | واگرا؛ 8 جلو / 7 عقب |
+| \`feature/account-management\` | مدیریت حساب اولیه | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/account-management-account-summary\` | خلاصه حساب | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/account-management-asset-management\` | مدیریت دارایی‌ها | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/account-management-capital-management\` | مدیریت سرمایه حساب | واگرا؛ 8 جلو / 93 عقب |
+| \`feature/account-management-integrated\` | مدیریت حساب یکپارچه | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/account-management-profit-loss\` | محاسبه سود و زیان حساب | واگرا؛ 8 جلو / 93 عقب |
+| \`feature/account-management-profit-targets\` | تارگت سود حساب | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/account-management-standalone\` | صفحه مستقل مدیریت حساب | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/capital-management-module\` | ماژول مدیریت سرمایه | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/capital-management-standalone\` | صفحه مستقل مدیریت سرمایه | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/lbank-linear-perpetual-prices\` | قیمت قراردادهای خطی LBank | واگرا؛ 46 جلو / 26 عقب |
+| \`feature/new-trade-standalone\` | صفحه مستقل معامله جدید | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/open-trades-standalone\` | صفحه مستقل معاملات باز | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/per-field-decimal-settings\` | تنظیم اعشار فیلدها | واگرا؛ 39 جلو / 26 عقب |
+| \`feature/project-address-book\` | دفترچه آدرس پروژه | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/target-management-standalone\` | صفحه مستقل مدیریت تارگت حساب | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/trade-history-standalone\` | صفحه مستقل تاریخچه معاملات | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/trade-management-complete\` | ماژول کامل مدیریت معاملات | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/trade-management-standalone\` | صفحه مستقل مدیریت معاملات | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/trade-overview-standalone\` | صفحه مستقل نمای کلی معاملات | عقب‌تر؛ commit منحصربه‌فرد ندارد |
+| \`feature/trade-profit-targets-standalone\` | مدیریت تارگت سود معاملات باز | عقب‌تر؛ commit منحصربه‌فرد ندارد |
 
-## قابلیت‌های برنامه
-| قابلیت | فایل صفحه مستقل | شاخه اختصاصی جدید | وضعیت |
-|---|---|---|---|
-| مدیریت حساب | `lib/features/account_management/screens/account_management_module_page.dart` | `feature/account-management-standalone` | کد صفحه موجود کپی و نام کلاس مستقل شد؛ اتصال ناوبری/آزمون باقی است |
-| مدیریت تارگت حساب | `lib/features/account_management/screens/target_management_page.dart` | `feature/target-management-standalone` | کد تارگت روزانه/هفتگی/ماهانه منتقل شد؛ اتصال ناوبری/آزمون باقی است |
-| مدیریت معاملات | `lib/features/trade_management/screens/trade_management_module_page.dart` | `feature/trade-management-standalone` | کد اصلی مدیریت معاملات منتقل شد؛ قابلیت نمایش تب مستقل اضافه شد؛ آزمون باقی است |
-| نمای کلی معاملات | `lib/features/trade_management/screens/trade_overview_page.dart` | `feature/trade-overview-standalone` | ورودی مستقل به تب نمای کلی با منطق مشترک معاملات |
-| معاملات باز | `lib/features/trade_management/screens/open_trades_page.dart` | `feature/open-trades-standalone` | ورودی مستقل به تب معاملات باز با منطق مشترک معاملات |
-| معامله جدید | `lib/features/trade_management/screens/new_trade_page.dart` | `feature/new-trade-standalone` | ورودی مستقل فرم ثبت معامله؛ فرم و اعتبارسنجی در ماژول مشترک باقی است |
-| تاریخچه معاملات | `lib/features/trade_management/screens/trade_history_page.dart` | `feature/trade-history-standalone` | ورودی مستقل تاریخچه با منطق مشترک معاملات |
-| تارگت‌های معاملاتی / مدیریت تارگت‌های سود | `lib/features/trade_management/screens/trade_profit_targets_page.dart` | `feature/trade-profit-targets-standalone` | صفحه مستقل مشاهده/ویرایش/حذف قیمت تارگت سود معاملات باز |
-
-## مسیرهای موجود مرتبط با مدیریت سرمایه در شاخه مبنا
-- `lib/features/account_management/screens/capital_management_page.dart` — صفحه مدیریت سرمایه
-- `lib/features/account_management/repositories/capital_management_repository.dart` — خواندن معاملات و محاسبه خلاصه سرمایه
-- `lib/features/account_management/calculators/capital_pnl_calculator.dart` — محاسبات سود و زیان
-- `lib/database/app_database.dart` — زیرساخت مشترک SQLite؛ نباید در ماژول کپی شود
-- `lib/features/trade_management/services/live_prices_service.dart` — سرویس مشترک قیمت زنده؛ باید از منطق تکراری جلوگیری شود
-- `lib/features/trade_management/models/trade.dart` — مدل مشترک معامله
-
-## سوابق تغییرات
-| تاریخ (UTC) | شاخه | تغییر | وضعیت |
-|---|---|---|---|
-| 2026-12-11 | `feature/capital-management-module` | ایجاد شاخه از `feature/trade-management-complete` | انجام شد |
-| 2026-12-11 | `feature/capital-management-module` | ایجاد این دفترچه آدرس نسخه‌ای | انجام شد |
-| 2026-12-11 | `feature/capital-management-standalone` | ایجاد فایل `lib/features/account_management/screens/capital_management_module_page.dart` با صفحه مستقل مدیریت سرمایه | انجام شد؛ اتصال و آزمون باقی است |
-| 2026-12-11 | `feature/project-address-book` | ایجاد شاخه اختصاصی دفترچه آدرس و ثبت مسیر و وضعیت آن در `docs/PROJECT_ADDRESS_BOOK.md` | انجام شد؛ توسعه صفحه دفترچه داخل اپلیکیشن جداگانه باقی است |
-| 2026-12-11 | `feature/account-management-standalone` تا `feature/trade-profit-targets-standalone` | ایجاد هشت شاخه و فایل ورودی/صفحه مستقل برای مدیریت حساب، مدیریت تارگت، مدیریت معاملات، نمای کلی، معاملات باز، معامله جدید، تاریخچه و تارگت سود معاملاتی | فایل‌ها ایجاد شدند؛ اتصال ناوبری، تحلیل ایستا و آزمون‌های یکپارچه باقی است |
-
-## مواردی که پیش از تکمیل مدیریت سرمایه باید بررسی شوند
-- سازگاری کلیدهای خلاصه سرمایه بین Repository و صفحه.
-- استفاده از منبع واحد برای قیمت زنده و جلوگیری از پیاده‌سازی تکراری درخواست LBank.
-- رفتار محاسبه سرمایه در نبود قیمت تازه و نمایش شفاف قیمت‌های قدیمی/ناموجود.
-- تطابق محاسبات سود تحقق‌یافته و شناور با محاسبه‌گر اصلی معاملات.
-- افزودن/تکمیل آزمون‌های واحد و اجرای Flutter analyze و flutter test.
-- اتصال صفحه به مسیر/ناوبری برنامه بدون حذف امکانات موجود.
-
-## معماری صفحات معاملاتی مستقل
-- منطق اصلی بارگذاری، قیمت زنده، ثبت، بستن، حذف و جزئیات معامله در `trade_management_module_page.dart` نگهداری می‌شود تا محاسبات و رفتارها تکثیر نشوند.
-- صفحات نمای کلی، معاملات باز و تاریخچه، ورودی‌های مستقل با تب انتخاب‌شده هستند و از همان منطق مشترک استفاده می‌کنند.
-- صفحه معامله جدید فرم اصلی و اعتبارسنجی را از ماژول مدیریت معاملات فراخوانی می‌کند.
-- صفحه تارگت سود معاملاتی، قیمت `target_price` معاملات باز را از طریق `TradeRepository.updateTrade` ویرایش می‌کند؛ با تارگت حساب روزانه/هفتگی/ماهانه متفاوت است.
-- تمام شاخه‌های هشت‌گانه به‌صورت زنجیره‌ای از `feature/project-address-book` منشعب شده‌اند تا فایل‌های قبلی در شاخه‌های بعدی حفظ شوند. هر شاخه شامل تغییرات شاخه‌های قبلی نیز هست.
+## فایل‌های اصلی در main
+- \`lib/main.dart\` — نقطه ورود برنامه
+- \`lib/database/app_database.dart\` — پایگاه داده SQLite و مهاجرت نسخه 5
+- \`lib/features/account_management/screens/account_management_page.dart\` — داشبورد مدیریت حساب و دسترسی به تنظیمات
+- \`lib/features/account_management/screens/settings_page.dart\` — صفحه تنظیمات
+- \`lib/features/project_address_book/data/project_address_book_data.dart\` — فهرست نسخه‌ای قابلیت‌ها، شاخه‌ها و مسیر فایل‌ها
+- \`lib/features/project_address_book/repositories/project_address_book_repository.dart\` — ذخیره/بازیابی دفترچه از SQLite
+- \`lib/features/project_address_book/screens/project_address_book_page.dart\` — صفحه جست‌وجو و نمایش دفترچه
+- \`lib/features/trade_management/services/live_prices_service.dart\` — سرویس مشترک قیمت زنده LBank
 
 ## دفترچه داخل برنامه
-صفحه مستقل دفترچه آدرس در برنامه باید قابلیت جست‌وجو و مشاهده قابلیت‌ها، شاخه‌ها، فایل‌ها، وضعیت توسعه و سوابق ادغام را داشته باشد. ثبت‌ها باید در SQLite ذخیره شوند و همراه با تغییرات ساختاری به‌روزرسانی شوند.
+مسیر دسترسی: داشبورد مدیریت حساب ← آیکون چرخ‌دنده ← دفترچه آدرس.
+هر ردیف شامل نام شاخه، قابلیت مرتبط، وضعیت نسبت به main، توضیح و مسیر فایل‌ها است. جست‌وجو در همه این فیلدها انجام می‌شود. داده‌های فهرست در جدول \`project_address_book\` ذخیره می‌شوند و snapshot نسخه‌ای برنامه هنگام بازشدن دفترچه به‌روزرسانی می‌شود.
+
+## اصلاح قیمت LBank
+سرویس قدیمی از میزبان و مسیر قدیمی \`lbkperp.lbank.com/cfd/openApi/v1/pub/marketData\` استفاده می‌کرد. سرویس main به API نسخه 3 منتقل شده است: \`POST https://openapi.lbank.com/api/v3/market/tickers\` با \`category=linear\`، فهرست نمادها، و هدر \`ex-timestamp\`. پاسخ \`data.list\` خوانده می‌شود و قیمت از \`lastPrice\` یا فیلد کوتاه \`c\` استخراج می‌شود. در صورت پاسخ‌ندادن همه نمادها، خطای روشن برگردانده می‌شود؛ قیمت ناقص یا نامعتبر به‌عنوان قیمت واقعی ثبت نمی‌شود.
+
+## سوابق تغییرات
+| تاریخ | تغییر | وضعیت |
+|---|---|---|
+| 2026-12-11 | بررسی تمام 24 شاخه و مقایسه هر شاخه توسعه با main | فهرست و وضعیت ثبت شد |
+| 2026-12-11 | ایجاد صفحه تنظیمات و اتصال آیکون چرخ‌دنده در داشبورد | کد در main ثبت شد؛ بیلد در حال بررسی |
+| 2026-12-11 | ایجاد دفترچه آدرس با جست‌وجو و ذخیره SQLite | کد و مهاجرت پایگاه داده در main ثبت شد؛ بیلد در حال بررسی |
+| 2026-12-11 | جایگزینی endpoint قدیمی LBank با API V3 | کد در main ثبت شد؛ بیلد و آزمون عملکردی لازم است |
+
