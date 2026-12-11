@@ -1,3 +1,4 @@
+import '../../../core/market_data/market_data_service.dart';
 import '../../../database/app_database.dart';
 import '../calculators/capital_pnl_calculator.dart';
 
@@ -11,26 +12,15 @@ class CapitalManagementRepository {
 
     final closedRows = await db.query(
       'trades',
-      columns: [
-        'trade_direction',
-        'volume_amount',
-        'fee_per_hundred',
-        'entry_price',
-        'exit_price',
-        'final_pnl',
-      ],
+      columns: ['trade_direction', 'volume_amount', 'fee_per_hundred',
+        'entry_price', 'exit_price', 'final_pnl'],
       where: 'trade_status = ?',
       whereArgs: ['closed'],
     );
     final openRows = await db.query(
       'trades',
-      columns: [
-        'asset_symbol',
-        'trade_direction',
-        'volume_amount',
-        'fee_per_hundred',
-        'entry_price',
-      ],
+      columns: ['asset_symbol', 'trade_direction', 'volume_amount',
+        'fee_per_hundred', 'entry_price'],
       where: 'trade_status = ?',
       whereArgs: ['open'],
     );
@@ -39,26 +29,56 @@ class CapitalManagementRepository {
         .map((row) => row['asset_symbol']?.toString().trim().toUpperCase() ?? '')
         .where((symbol) => symbol.isNotEmpty)
         .toSet();
-    final missingSymbols = symbols.toList()..sort();
+    final prices = <String, double>{};
+    final missingSymbols = <String>[];
+    final staleSymbols = <String>[];
+    final refreshedSymbols = <String>[];
+    DateTime? latestUpdate;
+    for (final symbol in symbols) {
+      final price = MarketDataService.instance.priceFor(symbol);
+      final updatedAt = MarketDataService.instance.updatedAtFor(symbol);
+      if (price == null || price <= 0 || updatedAt == null) {
+        missingSymbols.add(symbol);
+        continue;
+      }
+      prices[symbol] = price;
+      refreshedSymbols.add(symbol);
+      if (latestUpdate == null || updatedAt.isAfter(latestUpdate)) {
+        latestUpdate = updatedAt;
+      }
+      if (DateTime.now().difference(updatedAt) > const Duration(minutes: 2)) {
+        staleSymbols.add(symbol);
+      }
+    }
+    missingSymbols.sort();
+    staleSymbols.sort();
+    refreshedSymbols.sort();
 
     final realizedPnl = CapitalPnlCalculator.closedPnl(closedRows);
+    final partialFloatingPnl = CapitalPnlCalculator.floatingPnl(openRows, prices);
+    final complete = missingSymbols.isEmpty && staleSymbols.isEmpty;
+    final currentCapital = complete
+        ? CapitalPnlCalculator.currentCapital(
+            initialCapital: initialCapital,
+            realizedPnl: realizedPnl,
+            floatingPnl: partialFloatingPnl,
+          )
+        : null;
     return {
       'initial_capital': initialCapital,
       'realized_pnl': realizedPnl,
-      'floating_pnl': null,
-      'current_capital': CapitalPnlCalculator.currentCapital(
-        initialCapital: initialCapital,
-        realizedPnl: realizedPnl,
-        floatingPnl: 0,
-      ),
+      'floating_pnl': complete ? partialFloatingPnl : null,
+      'partial_floating_pnl': partialFloatingPnl,
+      'current_capital': currentCapital,
       'open_trade_count': openRows.length,
       'closed_trade_count': closedRows.length,
-      'price_fresh': symbols.isEmpty,
-      'refreshed_symbols': <String>[],
-      'stale_symbols': <String>[],
+      'priced_open_trade_count': refreshedSymbols.length,
+      'price_fresh': complete,
+      'refreshed_symbols': refreshedSymbols,
+      'stale_symbols': staleSymbols,
       'missing_symbols': missingSymbols,
-      'price_error': symbols.isEmpty ? null : 'قیمت زنده در برنامه غیرفعال است.',
-      'prices_updated_at': null,
+      'price_error': complete ? null : MarketDataService.instance.lastError,
+      'prices_updated_at': latestUpdate?.toIso8601String(),
     };
   }
 
