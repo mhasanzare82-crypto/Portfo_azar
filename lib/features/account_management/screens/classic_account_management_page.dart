@@ -214,7 +214,7 @@ class _ClassicAccountManagementPageState extends State<ClassicAccountManagementP
               children: [
                 Row(children: [
                   Expanded(
-                    child: AppNumericText('سرمایه حساب',
+                    child: Text('سرمایه حساب',
                         style: Theme.of(context).textTheme.titleLarge),
                   ),
                   IconButton(
