@@ -145,13 +145,13 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           if(t.tradeStatus==TradeStatus.open) _row('قیمت لحظه‌ای',livePrice == null ? 'قیمت در دسترس نیست' : NumberFormatSettings.instance.formatNumber(livePrice),numeric:livePrice!=null),
           _row('سود/زیان',t.tradeStatus==TradeStatus.closed
               ? '${NumberFormatSettings.instance.formatNumber(t.finalPnl)} USD'
-              : livePnl == null ? 'در انتظار قیمت معتبر' : '${NumberFormatSettings.instance.formatNumber(livePnl)} USD'),
+              : livePnl == null ? 'در انتظار قیمت معتبر' : '${NumberFormatSettings.instance.formatNumber(livePnl)} USD',numeric:t.tradeStatus==TradeStatus.closed||livePnl!=null),
           if(t.tradeStatus==TradeStatus.open) _row('بازده مارجین',liveRoi == null ? '—' : '${NumberFormatSettings.instance.formatNumber(liveRoi)}%',numeric:liveRoi!=null),
           _row('نسبت ریسک به بازده',t.tradeRiskReward.toStringAsFixed(2),numeric:true),
           _row('زمان ورود',t.entryTime.toLocal().toString()),
         ]),
         if(t.tradeStatus==TradeStatus.open && widget.onClose!=null) Padding(padding:const EdgeInsets.only(bottom:12),child:FilledButton.icon(onPressed:widget.onClose,icon:const Icon(Icons.check_circle_outline),label:const Text('بستن معامله'))),
-        _section('تاریخچه سود و زیان',_points.isEmpty?[const Text('هنوز داده‌ای ثبت نشده است.')]:_points.map((p)=>_row('${p.recordedAt.toLocal()}', '${p.marketPrice} • ${p.pnlUsdt.toStringAsFixed(2)} USD • ${p.roiPercent.toStringAsFixed(2)}%')).toList()),
+        _section('تاریخچه سود و زیان',_points.isEmpty?[const Text('هنوز داده‌ای ثبت نشده است.')]:_points.map((p)=>_row('${p.recordedAt.toLocal()}', '${p.marketPrice} • ${p.pnlUsdt.toStringAsFixed(2)} USD • ${p.roiPercent.toStringAsFixed(2)}%',numeric:true)).toList()),
         _section('چک‌لیست پیش از معامله',[
           if(_preItems.isEmpty)const Text('موردی در چک‌لیست تعریف نشده است.'),
           ..._preItems.map((item){final id=item['item_id'] as int;final type=(item['item_type']??'text').toString().toLowerCase();if(type=='checkbox'||type=='boolean'||type=='check')return CheckboxListTile(contentPadding:EdgeInsets.zero,title:Text(item['item_title'].toString()),value:_preValues[id]=='true',onChanged:(v)=>setState(()=>_preControllers[id]!.text=(v??false).toString()));return Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:_preControllers[id],decoration:InputDecoration(labelText:item['item_title'].toString(),border:const OutlineInputBorder())));}),
