@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../features/trade_management/models/market_symbol.dart';
 import '../features/trade_management/repositories/market_symbols_repository.dart';
+import '../features/trade_management/services/lbank_futures_service.dart';
 
 class MarketSymbolAutocomplete extends StatefulWidget {
   const MarketSymbolAutocomplete({
@@ -19,6 +20,7 @@ class MarketSymbolAutocomplete extends StatefulWidget {
 class _MarketSymbolAutocompleteState extends State<MarketSymbolAutocomplete> {
   final _focusNode = FocusNode();
   final _repository = MarketSymbolsRepository();
+  bool _attemptedInitialSync = false;
 
   @override
   void dispose() {
@@ -34,7 +36,20 @@ class _MarketSymbolAutocompleteState extends State<MarketSymbolAutocomplete> {
     optionsBuilder: (value) async {
       final query = value.text.trim();
       if (query.isEmpty) return const <MarketSymbol>[];
-      return _repository.searchSymbols(query);
+      var matches = await _repository.searchSymbols(query);
+      // The trade form can open before the first page refresh completes.
+      // Populate the persistent catalogue once on a cold cache, then retry the search.
+      if (matches.isEmpty && !_attemptedInitialSync) {
+        _attemptedInitialSync = true;
+        try {
+          final snapshot = await LBankFuturesService.fetchAll();
+          await _repository.saveSnapshot(snapshot);
+          matches = await _repository.searchSymbols(query);
+        } catch (_) {
+          // Keep the input usable; the page-level refresh will report network errors.
+        }
+      }
+      return matches;
     },
     onSelected: widget.onSelected,
     fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) =>
