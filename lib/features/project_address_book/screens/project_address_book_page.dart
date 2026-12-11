@@ -26,6 +26,7 @@ class _ProjectAddressBookPageState extends State<ProjectAddressBookPage> {
   void dispose() { _search.dispose(); super.dispose(); }
 
   Future<void> _load() async {
+    if (mounted) setState(() => _loading = true);
     try {
       final entries = await _repository.getEntries();
       if (!mounted) return;
