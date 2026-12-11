@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/decimal_settings_store.dart';
 import '../../../widgets/decimal_settings_button.dart';
 import '../models/trade.dart';
 import '../calculators/pnl_calculator.dart';
+import '../services/live_prices_service.dart';
 import '../../../widgets/signed_number_style.dart';
 import '../models/experience.dart';
 import '../models/custom_field.dart';
@@ -36,9 +38,31 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
   final Map<int,String> _customValues={},_preValues={};
   final Map<int,TextEditingController> _customControllers={},_preControllers={};
   bool _loading=true;
+  double _livePrice = 0;
+  Timer? _livePriceTimer;
+  bool _priceRequestInFlight = false;
+  DateTime? _lastLivePriceAt;
   final _tradeRepo=TradeRepository();
-  @override void initState(){super.initState();DecimalSettingsStore.instance.loadPage('trade_details').then((_) { if (mounted) setState(() {}); });_load();}
-  @override void dispose(){for(final c in [..._customControllers.values,..._preControllers.values]){c.dispose();}super.dispose();}
+  @override void initState(){super.initState();_livePrice=widget.livePrice;DecimalSettingsStore.instance.loadPage('trade_details').then((_) { if (mounted) setState(() {}); });_load();if(widget.trade.tradeStatus==TradeStatus.open){_refreshLivePrice();_livePriceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_refreshLivePrice());}}
+  @override void dispose(){_livePriceTimer?.cancel();for(final c in [..._customControllers.values,..._preControllers.values]){c.dispose();}super.dispose();}
+  Future<void> _refreshLivePrice() async {
+    if (_priceRequestInFlight || widget.trade.tradeStatus != TradeStatus.open) return;
+    _priceRequestInFlight = true;
+    try {
+      final prices = await LivePricesService.fetch({widget.trade.assetSymbol});
+      final price = prices[widget.trade.assetSymbol.toUpperCase()];
+      if (mounted && price != null && price > 0) {
+        setState(() {
+          _livePrice = price;
+          _lastLivePriceAt = DateTime.now();
+        });
+      }
+    } catch (_) {
+      // Keep the last valid quote visible if the exchange is temporarily unavailable.
+    } finally {
+      _priceRequestInFlight = false;
+    }
+  }
   Future<void> _load() async {
     setState(()=>_loading=true);
     try{
@@ -121,12 +145,13 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           _row('وضعیت',t.tradeStatus==TradeStatus.open?'باز':'بسته'),
           _row('جهت',t.tradeDirection==TradeDirection.long?'لانگ':'شورت'),
           _row('نوع',t.tradeType==TradeType.scalp?'اسکالپ':'روزانه'),
-          _row('قیمت ورود',_n('entry_price',t.entryPrice)),_row('قیمت فعلی/خروج',_n('current_exit_price',t.tradeStatus==TradeStatus.open?widget.livePrice:t.exitPrice)),
+          _row('قیمت ورود',_n('entry_price',t.entryPrice)),_row('قیمت فعلی/خروج',_n('current_exit_price',t.tradeStatus==TradeStatus.open?_livePrice:t.exitPrice)),
           _row('مارجین','${DecimalSettingsStore.instance.format('trade_details','margin',t.marginAmount)} USD',signedValue:t.marginAmount),_row('اهرم','${DecimalSettingsStore.instance.format('trade_details','leverage',t.leverageValue)}x'),
           _row('حجم','${DecimalSettingsStore.instance.format('trade_details','volume',t.volumeAmount)} USD',signedValue:t.volumeAmount),_row('حد ضرر',_n('stop_loss',t.stopPrice)),_row('حد سود',_n('take_profit',t.targetPrice)),
-          _row('کارمزد','${DecimalSettingsStore.instance.format('trade_details','fee',t.tradeFee)} USD',signedValue:t.tradeFee),_row('سود/زیان','${DecimalSettingsStore.instance.format('trade_details','pnl',t.tradeStatus==TradeStatus.closed?t.finalPnl:PnlCalculator.netPnl(t,widget.livePrice))} USD',signedValue:t.tradeStatus==TradeStatus.closed?t.finalPnl:PnlCalculator.netPnl(t,widget.livePrice)),
+          _row('کارمزد','${DecimalSettingsStore.instance.format('trade_details','fee',t.tradeFee)} USD',signedValue:t.tradeFee),_row('سود/زیان','${DecimalSettingsStore.instance.format('trade_details','pnl',t.tradeStatus==TradeStatus.closed?t.finalPnl:PnlCalculator.netPnl(t,_livePrice))} USD',signedValue:t.tradeStatus==TradeStatus.closed?t.finalPnl:PnlCalculator.netPnl(t,widget.livePrice)),
           _row('نسبت ریسک به بازده',DecimalSettingsStore.instance.format('trade_details','risk_reward',t.tradeRiskReward)),
           _row('زمان ورود',t.entryTime.toLocal().toString()),
+          if(t.tradeStatus==TradeStatus.open) _row('آخرین به‌روزرسانی قیمت',_lastLivePriceAt?.toLocal().toString() ?? 'در انتظار دریافت قیمت'),
         ]),
         if(t.tradeStatus==TradeStatus.open && widget.onClose!=null) Padding(padding:const EdgeInsets.only(bottom:12),child:FilledButton.icon(onPressed:widget.onClose,icon:const Icon(Icons.check_circle_outline),label:const Text('بستن معامله'))),
         _section('تاریخچه سود و زیان',_points.isEmpty?[const Text('هنوز داده‌ای ثبت نشده است.')]:_points.map(_historyRow).toList()),
