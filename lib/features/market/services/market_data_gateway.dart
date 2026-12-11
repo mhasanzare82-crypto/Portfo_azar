@@ -185,6 +185,31 @@ class MarketDataGateway extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _isTransient(Object error) {
+    final message = error.toString().toLowerCase();
+    return message.contains('timeout') ||
+        message.contains('socket') ||
+        message.contains('connection') ||
+        message.contains('http 429') ||
+        RegExp(r'http 5\\d\\d').hasMatch(message);
+  }
+
+  Future<List<MarketQuote>> _fetchWithRetry(MarketProviderAdapter provider) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await provider.fetch(apiKey: apiKeyFor(provider.id))
+            .timeout(const Duration(seconds: 55));
+      } catch (error) {
+        if (attempt == 0 && _isTransient(error)) {
+          await Future<void>.delayed(const Duration(seconds: 2));
+          continue;
+        }
+        rethrow;
+      }
+    }
+    throw StateError('Provider retry loop ended unexpectedly: ${provider.id}');
+  }
+
   Future<void> refreshProvider(String id) async {
     final matches = _providers.where((p) => p.id == id);
     final provider = matches.isEmpty ? null : matches.first;
@@ -193,8 +218,7 @@ class MarketDataGateway extends ChangeNotifier {
     _statuses[id] = old.copyWith(loading: true, clearError: true);
     notifyListeners();
     try {
-      final quotes = await provider.fetch(apiKey: apiKeyFor(id))
-          .timeout(const Duration(seconds: 55));
+      final quotes = await _fetchWithRetry(provider);
       _quotesByProvider[id] = quotes;
       _statuses[id] = old.copyWith(
         enabled: true,
