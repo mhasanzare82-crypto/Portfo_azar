@@ -59,6 +59,8 @@ jobs:
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Build web
         run: flutter build web --release --base-href "/Portfo_jadid/"
