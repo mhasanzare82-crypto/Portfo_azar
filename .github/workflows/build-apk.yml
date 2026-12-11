@@ -13,6 +13,7 @@ on:
       - feature/trade-profit-targets-standalone
       - feature/lbank-signal-trade-rest
       - feature/live-market-data-core
+      - feature/live-pnl-integration
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
@@ -25,6 +26,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/live-market-data-core
 
 permissions:
   contents: read
