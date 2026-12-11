@@ -71,14 +71,15 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
   }
 
   List<Map<String, dynamic>> _requestLogFor(MarketProviderAdapter provider) {
-    if (provider is HttpMarketProviderAdapter) {
-      return List<Map<String, dynamic>>.from(provider.requestDiagnostics);
-    }
-    if (provider.id == 'lbank') {
-      final request = LBankMarketService.instance.lastRestDiagnostic;
-      return request == null ? const [] : [request];
-    }
-    return const [];
+    final raw = provider is HttpMarketProviderAdapter
+        ? provider.requestDiagnostics
+        : provider.id == 'lbank' && LBankMarketService.instance.lastRestDiagnostic != null
+            ? [LBankMarketService.instance.lastRestDiagnostic!]
+            : const <Map<String, dynamic>>[];
+    return raw.map((request) => request.map((key, value) => MapEntry(
+      key,
+      value is String ? _redact(value, _gateway.apiKeyFor(provider.id)) : value,
+    ))).toList();
   }
 
   Future<Map<String, dynamic>> _testProvider(MarketProviderAdapter provider) async {
