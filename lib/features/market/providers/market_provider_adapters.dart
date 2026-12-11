@@ -44,6 +44,10 @@ abstract class HttpMarketProviderAdapter implements MarketProviderAdapter {
       final n = value.toInt();
       return DateTime.fromMillisecondsSinceEpoch(n < 100000000000 ? n * 1000 : n, isUtc: true);
     }
+    final numeric = int.tryParse(value.toString());
+    if (numeric != null) {
+      return DateTime.fromMillisecondsSinceEpoch(numeric < 100000000000 ? numeric * 1000 : numeric, isUtc: true);
+    }
     return DateTime.tryParse(value.toString())?.toUtc();
   }
 
