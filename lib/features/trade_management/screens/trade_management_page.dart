@@ -5,6 +5,8 @@ import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
 import 'trade_details_page.dart';
 import 'trade_setup_page.dart';
+import '../../market/models/lbank_ticker.dart';
+import '../../market/services/lbank_market_service.dart';
 
 class TradeManagementPage extends StatefulWidget {
   const TradeManagementPage({super.key});
@@ -145,12 +147,15 @@ class _TradeFormDialog extends StatefulWidget {
 class _TradeFormDialogState extends State<_TradeFormDialog> {
   final _symbol=TextEditingController(text:'GOLDUSDT'),_time=TextEditingController(text:'15m'),_margin=TextEditingController(),_lev=TextEditingController(text:'1'),_entry=TextEditingController(),_stop=TextEditingController(),_target=TextEditingController(),_fee=TextEditingController(text:'0'),_rate=TextEditingController(text:'0'),_setup=TextEditingController(),_reason=TextEditingController(),_motivation=TextEditingController(),_scenario=TextEditingController();
   TradeDirection _direction=TradeDirection.long;TradeType _type=TradeType.scalp;String _marginMode='isolated';
-  @override void dispose(){for(final c in [_symbol,_time,_margin,_lev,_entry,_stop,_target,_fee,_rate,_setup,_reason,_motivation,_scenario]){c.dispose();}super.dispose();}
+  @override void initState(){super.initState();_symbol.addListener(_symbolChanged);LBankMarketService.instance.initialize();}
+  void _symbolChanged(){if(mounted)setState((){});}
+  @override void dispose(){_symbol.removeListener(_symbolChanged);for(final c in [_symbol,_time,_margin,_lev,_entry,_stop,_target,_fee,_rate,_setup,_reason,_motivation,_scenario]){c.dispose();}super.dispose();}
+  Future<void> _pickSymbol() async {final selected=await showDialog<String>(context:context,builder:(_)=>const _LBankSymbolPickerDialog());if(selected!=null&&mounted){setState(()=>_symbol.text=selected);}}
   double? _num(TextEditingController c)=>double.tryParse(c.text.trim().replaceAll(',','.'));
   @override Widget build(BuildContext context)=>AlertDialog(
     title:const Text('ثبت معامله جدید'),
     content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-      _field(_symbol,'نماد دارایی'),DropdownButtonFormField<TradeDirection>(value:_direction,decoration:const InputDecoration(labelText:'جهت معامله'),items:const[DropdownMenuItem(value:TradeDirection.long,child:Text('لانگ')),DropdownMenuItem(value:TradeDirection.short,child:Text('شورت'))],onChanged:(v)=>setState(()=>_direction=v??TradeDirection.long)),
+      _symbolField(),DropdownButtonFormField<TradeDirection>(value:_direction,decoration:const InputDecoration(labelText:'جهت معامله'),items:const[DropdownMenuItem(value:TradeDirection.long,child:Text('لانگ')),DropdownMenuItem(value:TradeDirection.short,child:Text('شورت'))],onChanged:(v)=>setState(()=>_direction=v??TradeDirection.long)),
       DropdownButtonFormField<TradeType>(value:_type,decoration:const InputDecoration(labelText:'نوع معامله'),items:const[DropdownMenuItem(value:TradeType.scalp,child:Text('اسکالپ')),DropdownMenuItem(value:TradeType.day,child:Text('روزانه'))],onChanged:(v)=>setState(()=>_type=v??TradeType.scalp)),
       DropdownButtonFormField<String>(value:_marginMode,decoration:const InputDecoration(labelText:'حالت مارجین'),items:const[DropdownMenuItem(value:'isolated',child:Text('ایزوله')),DropdownMenuItem(value:'cross',child:Text('کراس'))],onChanged:(v)=>setState(()=>_marginMode=v??'isolated')),
       _field(_time,'تایم‌فریم'),_field(_margin,'مارجین (USD)',number:true),_field(_lev,'اهرم',number:true),_field(_entry,'قیمت ورود',number:true),_field(_stop,'حد ضرر (اختیاری)',number:true),_field(_target,'حد سود (اختیاری)',number:true),_field(_fee,'کارمزد به ازای هر ۱۰۰ دلار حجم',number:true),_field(_rate,'نرخ دلار به تومان (اختیاری)',number:true),
@@ -164,5 +169,104 @@ class _TradeFormDialogState extends State<_TradeFormDialog> {
       Navigator.pop(context,_TradeInput(symbol:_symbol.text.trim(),timeframe:_time.text.trim(),setup:_setup.text,reason:_reason.text,motivation:_motivation.text,scenario:_scenario.text,marginMode:_marginMode,direction:_direction,type:_type,margin:m,leverage:l,entry:e,fee:f,dollarRate:r,stop:stop,target:target));
     },child:const Text('ثبت معامله'))],
   );
+  Widget _symbolField(){
+    return AnimatedBuilder(
+      animation:LBankMarketService.instance,
+      builder:(context,_) {
+        final ticker=LBankMarketService.instance.tickerFor(_symbol.text);
+        return Padding(
+          padding:const EdgeInsets.only(bottom:8),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            TextField(
+              controller:_symbol,
+              textCapitalization:TextCapitalization.characters,
+              decoration:InputDecoration(
+                labelText:'نماد دارایی (فیوچرز LBank)',
+                border:const OutlineInputBorder(),
+                suffixIcon:IconButton(
+                  tooltip:'انتخاب از بازارهای LBank',
+                  onPressed:_pickSymbol,
+                  icon:const Icon(Icons.search),
+                ),
+              ),
+            ),
+            if(ticker!=null)
+              Padding(
+                padding:const EdgeInsets.only(top:6,right:8,left:8),
+                child:Row(children:[
+                  const Icon(Icons.show_chart,size:16,color:Colors.green),
+                  const SizedBox(width:6),
+                  Expanded(child:Text('قیمت لحظه‌ای: ${ticker.lastPrice}',style:const TextStyle(fontWeight:FontWeight.w600))),
+                  TextButton(
+                    onPressed:()=>setState(()=>_entry.text=ticker.lastPrice.toString()),
+                    child:const Text('قرار دادن در قیمت ورود'),
+                  ),
+                ]),
+              )
+            else
+              const Padding(
+                padding:EdgeInsets.only(top:4,right:8),
+                child:Text('قیمت زنده پس از دریافت داده‌های LBank نمایش داده می‌شود.',style:TextStyle(fontSize:11,color:Colors.grey)),
+              ),
+          ]),
+        );
+      },
+    );
+  }
   Widget _field(TextEditingController c,String label,{bool number=false,int lines=1})=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,maxLines:lines,keyboardType:number?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,inputFormatters:number?[FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))]:null,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+}
+
+class _LBankSymbolPickerDialog extends StatefulWidget {
+  const _LBankSymbolPickerDialog();
+  @override State<_LBankSymbolPickerDialog> createState()=>_LBankSymbolPickerDialogState();
+}
+class _LBankSymbolPickerDialogState extends State<_LBankSymbolPickerDialog> {
+  final _query=TextEditingController();
+  @override void dispose(){_query.dispose();super.dispose();}
+  @override Widget build(BuildContext context)=>AlertDialog(
+    title:const Text('انتخاب نماد Futures'),
+    content:SizedBox(
+      width:480,
+      height:420,
+      child:AnimatedBuilder(
+        animation:LBankMarketService.instance,
+        builder:(context,_) {
+          final service=LBankMarketService.instance;
+          final q=_query.text.trim().toUpperCase();
+          final symbols=service.symbols.where((s)=>s.contains(q)).toList();
+          return Column(children:[
+            TextField(
+              controller:_query,
+              textCapitalization:TextCapitalization.characters,
+              decoration:const InputDecoration(
+                prefixIcon:Icon(Icons.search),
+                hintText:'جست‌وجوی نماد',
+                border:OutlineInputBorder(),
+              ),
+              onChanged:(_)=>setState((){}),
+            ),
+            const SizedBox(height:8),
+            Expanded(
+              child:symbols.isEmpty
+                ? Center(child:Text(service.lastError??(service.isLoading?'در حال دریافت نمادها...':'نمادی پیدا نشد.')))
+                :ListView.builder(
+                  itemCount:symbols.length,
+                  itemBuilder:(context,index){
+                    final symbol=symbols[index];
+                    final LBankTicker? ticker=service.tickerFor(symbol);
+                    return ListTile(
+                      dense:true,
+                      title:Text(symbol),
+                      trailing:Text(ticker==null?'—':ticker.lastPrice.toString()),
+                      onTap:()=>Navigator.pop(context,symbol),
+                    );
+                  },
+                ),
+            ),
+          ]);
+        },
+      ),
+    ),
+    actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('بستن'))],
+  );
 }
