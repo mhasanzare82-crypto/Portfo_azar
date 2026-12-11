@@ -46,7 +46,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     _priceRequestInFlight=true;
     final symbols=_open.map((t)=>t.assetSymbol.toUpperCase()).toSet();
     if(symbols.isEmpty){_priceRequestInFlight=false;return;}
-    try{final prices=await LivePricesService.fetch(symbols);if(mounted&&prices.isNotEmpty)setState(()=>_livePrices.addAll(prices));for(final trade in _open){final price=prices[trade.assetSymbol.toUpperCase()];if(price!=null){await TradePnlHistoryRepository.instance.recordLiveSample(trade,price);}}}catch(_){/* retain last valid quote */}finally{_priceRequestInFlight=false;}
+    try{final prices=await LivePricesService.fetch(symbols);if(mounted&&prices.isNotEmpty)setState(()=>_livePrices.addAll(prices));for(final trade in _open){final price=prices[trade.assetSymbol.toUpperCase()];if(price!=null){await TradePnlHistoryRepository.instance.recordLiveSample(trade,price);}}}catch(error){if(mounted)_message('دریافت قیمت از LBank ناموفق بود: $error',true);}finally{_priceRequestInFlight=false;}
   }
   double _floatingPnl()=>_open.fold(0,(sum,t){final price=_livePrices[t.assetSymbol.toUpperCase()];return sum+(price==null?0:PnlCalculator.netPnl(t,price));});
   double _floatingRoi()=>_sumMargin(_open)<=0?0:_floatingPnl()/_sumMargin(_open)*100;
