@@ -35,11 +35,13 @@ class LBankTicker {
     final rawTime = int.tryParse((json['t'] ?? json['ts'])?.toString() ?? '');
     final timestampMs = rawTime == null
         ? DateTime.now().millisecondsSinceEpoch
-        : (rawTime > 1000000000000000
+        : rawTime >= 1000000000000000000
             ? rawTime ~/ 1000000
-            : rawTime > 1000000000000
+            : rawTime >= 1000000000000000
                 ? rawTime ~/ 1000
-                : rawTime);
+                : rawTime >= 100000000000
+                    ? rawTime
+                    : rawTime * 1000;
     return LBankTicker(
       symbol: (json['s'] ?? json['symbol'] ?? '').toString().toUpperCase(),
       lastPrice: _number(json['c'] ?? json['lastPrice']) ?? 0,
