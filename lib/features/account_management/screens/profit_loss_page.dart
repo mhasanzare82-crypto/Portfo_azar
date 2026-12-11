@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/market_data/market_data_service.dart';
 import '../../../core/number_formatting/number_format_settings.dart';
+import '../../../core/typography/app_numeric_text.dart';
 import '../repositories/profit_loss_repository.dart';
 
 class ProfitLossPage extends StatefulWidget {
@@ -91,28 +92,28 @@ class _ProfitLossPageState extends State<ProfitLossPage> {
               ListTile(
                 dense: true,
                 title: const Text('سود و زیان تحقق‌یافته'),
-                trailing: Text(_money('${prefix}_realized_net')),
+                trailing: AppNumericText(_money('${prefix}_realized_net')),
               ),
               ListTile(
                 dense: true,
                 title: const Text('سود و زیان شناور معاملات باز'),
-                trailing: Text(_money('${prefix}_floating_net')),
+                trailing: AppNumericText(_money('${prefix}_floating_net')),
               ),
               const Divider(),
               ListTile(
                 dense: true,
                 title: const Text('مجموع سود'),
-                trailing: Text(_money('${prefix}_profit')),
+                trailing: AppNumericText(_money('${prefix}_profit')),
               ),
               ListTile(
                 dense: true,
                 title: const Text('مجموع ضرر'),
-                trailing: Text(_money('${prefix}_loss')),
+                trailing: AppNumericText(_money('${prefix}_loss')),
               ),
               ListTile(
                 dense: true,
                 title: const Text('سود / زیان خالص'),
-                trailing: Text(
+                trailing: AppNumericText(
                   _money('${prefix}_net'),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
@@ -151,15 +152,15 @@ class _ProfitLossPageState extends State<ProfitLossPage> {
                         children: [
                           ListTile(
                             title: const Text('تعداد معاملات بسته‌شده'),
-                            trailing: Text(_value('closed_trade_count').toStringAsFixed(0)),
+                            trailing: AppNumericText(_value('closed_trade_count').toStringAsFixed(0)),
                           ),
                           ListTile(
                             title: const Text('تعداد معاملات باز'),
-                            trailing: Text(_value('open_trade_count').toStringAsFixed(0)),
+                            trailing: AppNumericText(_value('open_trade_count').toStringAsFixed(0)),
                           ),
                           ListTile(
                             title: const Text('معاملات باز دارای قیمت زنده'),
-                            trailing: Text('${_value('priced_open_trade_count').toStringAsFixed(0)} از ${_value('open_trade_count').toStringAsFixed(0)}'),
+                            trailing: AppNumericText('${_value('priced_open_trade_count').toStringAsFixed(0)} از ${_value('open_trade_count').toStringAsFixed(0)}'),
                           ),
                         ],
                       ),
