@@ -163,6 +163,7 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           _row('مارجین','${DecimalSettingsStore.instance.format('trade_details','margin',t.marginAmount)} USD',signedValue:t.marginAmount),_row('اهرم','${DecimalSettingsStore.instance.format('trade_details','leverage',t.leverageValue)}x'),
           _row('حجم','${DecimalSettingsStore.instance.format('trade_details','volume',t.volumeAmount)} USD',signedValue:t.volumeAmount),_row('حد ضرر',_n('stop_loss',t.stopPrice)),_row('حد سود',_n('take_profit',t.targetPrice)),
           _row('کارمزد','${DecimalSettingsStore.instance.format('trade_details','fee',t.tradeFee)} USD',signedValue:t.tradeFee),_row('سود/زیان','${DecimalSettingsStore.instance.format('trade_details','pnl',t.tradeStatus==TradeStatus.closed?t.finalPnl:PnlCalculator.netPnl(t,_livePrice))} USD',signedValue:t.tradeStatus==TradeStatus.closed?t.finalPnl:PnlCalculator.netPnl(t,_livePrice)),
+          _row('درصد سود و زیان','${DecimalSettingsStore.instance.format('trade_details','pnl_percent',t.tradeStatus==TradeStatus.closed?t.finalRoiPercent:PnlCalculator.pnlPercentOfMargin(t,_livePrice))}%',signedValue:t.tradeStatus==TradeStatus.closed?t.finalRoiPercent:PnlCalculator.pnlPercentOfMargin(t,_livePrice)),
           _row('نسبت ریسک به بازده',DecimalSettingsStore.instance.format('trade_details','risk_reward',t.tradeRiskReward)),
           _row('زمان ورود',t.entryTime.toLocal().toString()),
           if(t.tradeStatus==TradeStatus.open) _row('آخرین به‌روزرسانی قیمت',_lastLivePriceAt?.toLocal().toString() ?? 'در انتظار دریافت قیمت'),

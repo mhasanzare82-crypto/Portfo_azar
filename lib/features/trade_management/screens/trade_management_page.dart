@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/decimal_settings_store.dart';
+import '../../../core/live_price_settings_store.dart';
 import '../../../widgets/decimal_settings_button.dart';
 import 'package:flutter/services.dart';
 import '../models/trade.dart';
@@ -25,8 +26,12 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
   bool _loading=true;
   final Map<String,double> _livePrices={};
   Timer? _priceTimer;
-  @override void initState(){super.initState();DecimalSettingsStore.instance.loadPage('trade_management').then((_) { if (mounted) setState(() {}); });_tabs=TabController(length:3,vsync:this);_load();_refreshPrices();_priceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_refreshPrices());}
-  @override void dispose(){_priceTimer?.cancel();_tabs.dispose();super.dispose();}
+  final _priceSettings=LivePriceSettingsStore.instance;
+  bool _priceRequestInFlight=false;
+  @override void initState(){super.initState();DecimalSettingsStore.instance.loadPage('trade_management').then((_) { if (mounted) setState(() {}); });_tabs=TabController(length:3,vsync:this);_priceSettings.intervalSeconds.addListener(_restartPriceTimer);_initializePriceUpdates();_load();}
+  Future<void> _initializePriceUpdates() async {await _priceSettings.load();if(!mounted)return;await _refreshPrices();_restartPriceTimer();}
+  void _restartPriceTimer(){_priceTimer?.cancel();if(!mounted)return;_priceTimer=Timer.periodic(Duration(seconds:_priceSettings.intervalSeconds.value),(_)=>_refreshPrices());}
+  @override void dispose(){_priceTimer?.cancel();_priceSettings.intervalSeconds.removeListener(_restartPriceTimer);_tabs.dispose();super.dispose();}
   Future<void> _load() async {
     if(mounted)setState(()=>_loading=true);
     try {
@@ -37,11 +42,14 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     } catch(e){if(mounted)setState(()=>_loading=false);_message('بارگذاری معاملات ناموفق بود: $e',true);}
   }
   Future<void> _refreshPrices() async {
+    if(_priceRequestInFlight)return;
+    _priceRequestInFlight=true;
     final symbols=_open.map((t)=>t.assetSymbol.toUpperCase()).toSet();
-    if(symbols.isEmpty)return;
-    try{final prices=await LivePricesService.fetch(symbols);if(mounted&&prices.isNotEmpty)setState(()=>_livePrices.addAll(prices));for(final trade in _open){final price=prices[trade.assetSymbol.toUpperCase()];if(price!=null){await TradePnlHistoryRepository.instance.recordLiveSample(trade,price);}}}catch(_){/* retain last valid quote */}
+    if(symbols.isEmpty){_priceRequestInFlight=false;return;}
+    try{final prices=await LivePricesService.fetch(symbols);if(mounted&&prices.isNotEmpty)setState(()=>_livePrices.addAll(prices));for(final trade in _open){final price=prices[trade.assetSymbol.toUpperCase()];if(price!=null){await TradePnlHistoryRepository.instance.recordLiveSample(trade,price);}}}catch(_){/* retain last valid quote */}finally{_priceRequestInFlight=false;}
   }
   double _floatingPnl()=>_open.fold(0,(sum,t){final price=_livePrices[t.assetSymbol.toUpperCase()];return sum+(price==null?0:PnlCalculator.netPnl(t,price));});
+  double _floatingRoi()=>_sumMargin(_open)<=0?0:_floatingPnl()/_sumMargin(_open)*100;
   void _message(String s,[bool error=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:error?Colors.red:null));
   double _sumMargin(Iterable<Trade> list)=>list.fold(0,(s,t)=>s+t.marginAmount);
   double _sumPnl(Iterable<Trade> list)=>list.fold(0,(s,t)=>s+t.finalPnl);
@@ -118,6 +126,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     _metric('سرمایه درگیر معاملات باز','${DecimalSettingsStore.instance.format('trade_management','open_margin',_sumMargin(_open))} USD',Icons.account_balance_wallet_outlined),
     _metric('سود و زیان تحقق‌یافته','${DecimalSettingsStore.instance.format('trade_management','realized_pnl',_sumPnl(_closed))} USD',Icons.show_chart,signedValue:_sumPnl(_closed)),
     _metric('سود و زیان شناور','${DecimalSettingsStore.instance.format('trade_management','floating_pnl',_floatingPnl())} USD',Icons.monitor_heart_outlined,signedValue:_floatingPnl()),
+    _metric('درصد سود و زیان شناور','${DecimalSettingsStore.instance.format('trade_management','floating_roi',_floatingRoi())}%',Icons.percent,signedValue:_floatingRoi()),
     Card(child:ListTile(leading:const Icon(Icons.tune),title:const Text('تنظیمات معامله'),subtitle:const Text('مدیریت فیلدهای اختصاصی و چک‌لیست پیش از معامله'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TradeSetupPage())))),
     const SizedBox(height:12),const Text('آخرین معاملات',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     ...[..._open,..._closed].take(5).map((t)=>_tradeCard(t,isOpen:t.tradeStatus==TradeStatus.open)),
@@ -133,6 +142,7 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
       trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(isOpen?'باز':'بسته',style:TextStyle(color:isOpen?Colors.blue:Colors.grey)),
         if(isOpen&&livePrice!=null)Text('${DecimalSettingsStore.instance.format('trade_management','trade_pnl',pnl)} USD',style:TextStyle(color:signedNumberColor(context,pnl),fontWeight:FontWeight.bold)),
+        if(isOpen&&livePrice!=null)Text('${DecimalSettingsStore.instance.format('trade_management','trade_roi',PnlCalculator.pnlPercentOfMargin(t,livePrice))}%',style:TextStyle(color:signedNumberColor(context,PnlCalculator.pnlPercentOfMargin(t,livePrice)),fontSize:12)),
         if(!isOpen)Text('${DecimalSettingsStore.instance.format('trade_management','trade_pnl',pnl)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
       ]),
       onTap:()=>_showDetails(t),
