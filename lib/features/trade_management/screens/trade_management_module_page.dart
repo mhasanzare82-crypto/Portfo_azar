@@ -6,6 +6,7 @@ import '../repositories/trade_repository.dart';
 import '../calculators/pnl_calculator.dart';
 import 'trade_details_page.dart';
 import 'trade_setup_page.dart';
+import '../../market/services/market_data_service.dart';
 
 class TradeManagementModulePage extends StatefulWidget {
   const TradeManagementModulePage({super.key, this.initialTabIndex = 0, this.showTabs = true, this.showFab = true, this.openNewTradeOnStart = false, this.pageTitle = 'مدیریت معاملات'});
@@ -36,6 +37,16 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
   void _message(String s,[bool error=false])=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:error?Colors.red:null));
   double _sumMargin(Iterable<Trade> list)=>list.fold(0,(s,t)=>s+t.marginAmount);
   double _sumPnl(Iterable<Trade> list)=>list.fold(0,(s,t)=>s+t.finalPnl);
+  double? _floatingPnl(Trade trade) {
+    if (trade.tradeStatus != TradeStatus.open) return null;
+    final price = MarketDataService.instance.priceFor(trade.assetSymbol);
+    if (price == null) return null;
+    return PnlCalculator.netPnl(trade, price);
+  }
+  double get _totalFloatingPnl => _open.fold<double>(
+    0, (sum, trade) => sum + (_floatingPnl(trade) ?? 0),
+  );
+  int get _pricedOpenTrades => _open.where((trade) => _floatingPnl(trade) != null).length;
 
   Future<void> _createTrade() async {
     final form=await showDialog<_TradeInput>(context:context,builder:(_)=>const _TradeFormDialog());
@@ -98,9 +109,12 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
       Tab(text:'تاریخچه',icon:Icon(Icons.history)),
     ]):null,actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
     floatingActionButton:widget.showFab?FloatingActionButton.extended(onPressed:_createTrade,icon:const Icon(Icons.add),label:const Text('ثبت معامله')):null,
-    body:_loading?const Center(child:CircularProgressIndicator()):TabBarView(controller:_tabs,children:[
-      _overview(),_tradeList(_open,isOpen:true),_tradeList(_closed,isOpen:false),
-    ]),
+    body:_loading?const Center(child:CircularProgressIndicator()):AnimatedBuilder(
+      animation: MarketDataService.instance,
+      builder: (context, _) => TabBarView(controller:_tabs,children:[
+        _overview(),_tradeList(_open,isOpen:true),_tradeList(_closed,isOpen:false),
+      ]),
+    ),
   );
 
   Widget _overview()=>RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(16),children:[
@@ -108,6 +122,8 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
     _metric('معاملات بسته',_closed.length.toString(),Icons.lock),
     _metric('سرمایه درگیر معاملات باز','${NumberFormatSettings.instance.formatNumber(_sumMargin(_open))} USD',Icons.account_balance_wallet_outlined),
     _metric('سود و زیان تحقق‌یافته','${NumberFormatSettings.instance.formatNumber(_sumPnl(_closed))} USD',Icons.show_chart),
+    _metric('سود و زیان شناور','${NumberFormatSettings.instance.formatNumber(_totalFloatingPnl)} USD',Icons.trending_up),
+    _metric('معاملات دارای قیمت زنده','$_pricedOpenTrades از ${_open.length}',Icons.price_change),
     Card(child:ListTile(leading:const Icon(Icons.tune),title:const Text('تنظیمات معامله'),subtitle:const Text('مدیریت فیلدهای اختصاصی و چک‌لیست پیش از معامله'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TradeSetupPage())))),
     const SizedBox(height:12),const Text('آخرین معاملات',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     ...[..._open,..._closed].take(5).map((t)=>_tradeCard(t,isOpen:t.tradeStatus==TradeStatus.open)),
@@ -116,11 +132,15 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
   Widget _tradeList(List<Trade> trades,{required bool isOpen})=>RefreshIndicator(onRefresh:_load,child:trades.isEmpty?ListView(children:[Padding(padding:const EdgeInsets.all(48),child:Center(child:Text(isOpen?'معامله بازی ثبت نشده است.':'تاریخچه معامله‌ای خالی است.')))]):ListView(padding:const EdgeInsets.all(12),children:trades.map((t)=>_tradeCard(t,isOpen:isOpen)).toList()));
   Widget _tradeCard(Trade t,{required bool isOpen}) {
     final pnl=t.finalPnl;
+    final livePrice = isOpen ? MarketDataService.instance.priceFor(t.assetSymbol) : null;
+    final floatingPnl = isOpen ? _floatingPnl(t) : null;
     return Card(child:ListTile(
       title:Text(t.assetSymbol,style:const TextStyle(fontWeight:FontWeight.bold)),
       subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${NumberFormatSettings.instance.formatNumber(t.marginAmount)} USD مارجین • ${t.leverageValue}x • ${t.entryPrice == null ? '—' : NumberFormatSettings.instance.formatNumber(t.entryPrice!)}'),
       trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(isOpen?'باز':'بسته',style:TextStyle(color:isOpen?Colors.blue:Colors.grey)),
+        if(isOpen && livePrice != null) Text('${NumberFormatSettings.instance.formatNumber(floatingPnl ?? 0)} USD',style:TextStyle(color:(floatingPnl ?? 0)>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
+        if(isOpen && livePrice == null) const Text('قیمت ناموجود',style:TextStyle(fontSize:11,color:Colors.orange)),
         if(!isOpen)Text('${NumberFormatSettings.instance.formatNumber(pnl)} USD',style:TextStyle(color:pnl>=0?Colors.green:Colors.red,fontWeight:FontWeight.bold)),
       ]),
       onTap:()=>_showDetails(t),
