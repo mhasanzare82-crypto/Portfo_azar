@@ -150,7 +150,7 @@ class _TradeManagementModulePageState extends State<TradeManagementModulePage> w
     final livePrice = isOpen ? _livePriceFor(t) : null;
     final floatingPnl = isOpen ? _floatingPnl(t) : null;
     return Card(child:ListTile(
-      title:Text(t.assetSymbol,style:const TextStyle(fontWeight:FontWeight.bold)),
+      title:AppEnglishText(t.assetSymbol,style:const TextStyle(fontWeight:FontWeight.bold)),
       subtitle:Text('${t.tradeDirection==TradeDirection.long?'لانگ':'شورت'} • ${NumberFormatSettings.instance.formatNumber(t.marginAmount)} USD مارجین • ${t.leverageValue}x • ورود: ${t.entryPrice == null ? '—' : NumberFormatSettings.instance.formatNumber(t.entryPrice!)}${isOpen ? '\\nقیمت لحظه‌ای: ${livePrice == null ? 'در دسترس نیست' : NumberFormatSettings.instance.formatNumber(livePrice)} • بازده مارجین: ${livePrice == null ? '—' : NumberFormatSettings.instance.formatNumber(PnlCalculator.pnlPercentOfMargin(t, livePrice)) + '%'}' : ''}'),
       isThreeLine:isOpen,
       trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
