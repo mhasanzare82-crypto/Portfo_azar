@@ -1,4 +1,5 @@
 import '../../../core/number_formatting/number_format_settings.dart';
+import '../../../core/typography/app_numeric_text.dart';
 import 'package:flutter/material.dart';
 
 import '../models/lbank_ticker.dart';
@@ -131,7 +132,7 @@ class _ConnectionBanner extends StatelessWidget {
         color: live ? Colors.green : Colors.orange,
       ),
       title: Text(text, style: Theme.of(context).textTheme.bodySmall),
-      trailing: Text(
+      trailing: AppNumericText(
         '${service.symbols.length} نماد',
         style: Theme.of(context).textTheme.bodySmall,
       ),
@@ -168,11 +169,11 @@ class _MarketTickerTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
+                AppNumericText(
                   _price(ticker!.lastPrice),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                Text(
+                AppNumericText(
                   change == null ? '—' : '${NumberFormatSettings.instance.formatPercent(change * 100)}',
                   style: TextStyle(
                     color: positive ? Colors.green : Colors.red,
