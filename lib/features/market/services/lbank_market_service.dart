@@ -30,12 +30,14 @@ class LBankMarketService extends ChangeNotifier {
   bool _connecting = false;
   int _reconnectAttempt = 0;
   String? _lastError;
+  Map<String, dynamic>? _lastRestDiagnostic;
   LBankConnectionState _state = LBankConnectionState.idle;
 
   Map<String, LBankTicker> get tickers => Map.unmodifiable(_tickers);
   List<String> get symbols => List.unmodifiable(_symbols);
   bool get isLoading => _loading;
   String? get lastError => _lastError;
+  Map<String, dynamic>? get lastRestDiagnostic => _lastRestDiagnostic == null ? null : Map.unmodifiable(_lastRestDiagnostic!);
   LBankConnectionState get connectionState => _state;
   bool get isLive => _state == LBankConnectionState.live;
 
@@ -82,51 +84,73 @@ class LBankMarketService extends ChangeNotifier {
     // LBank's V3 market endpoint requires a nanosecond ex-timestamp header.
     final timestampNs =
         (DateTime.now().microsecondsSinceEpoch * 1000).toString();
-    final response = await http.post(
-      _tickerUri,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'ex-timestamp': timestampNs,
-      },
-      body: jsonEncode({'category': 'linear'}),
-    ).timeout(const Duration(seconds: 25));
+    final watch = Stopwatch()..start();
+    try {
+      final response = await http.post(
+        _tickerUri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'ex-timestamp': timestampNs,
+        },
+        body: jsonEncode({'category': 'linear'}),
+      ).timeout(const Duration(seconds: 25));
+      watch.stop();
+      _lastRestDiagnostic = {
+        'method': 'POST',
+        'url': _tickerUri.toString(),
+        'httpStatus': response.statusCode,
+        'durationMs': watch.elapsedMilliseconds,
+        'responseBytes': utf8.encode(response.body).length,
+      };
 
-    if (response.statusCode != 200) {
-      throw Exception('LBank tickers-full HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length.clamp(0, 240).toInt())}');
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('Invalid LBank tickers-full response');
-    }
-    if (decoded['code']?.toString() != '200') {
-      final code = decoded['code']?.toString() ?? 'unknown';
-      final message = decoded['message']?.toString() ?? 'Unknown API error';
-      throw Exception('LBank API error $code: $message');
-    }
-
-    final data = decoded['data'];
-    final rows = data is Map ? data['list'] : null;
-    if (rows is! List) {
-      throw const FormatException('LBank tickers-full response has no data.list');
-    }
-
-    final nextTickers = <String, LBankTicker>{};
-    for (final item in rows.whereType<Map>()) {
-      final ticker = LBankTicker.fromRest(Map<String, dynamic>.from(item));
-      if (ticker.symbol.isNotEmpty && ticker.lastPrice > 0) {
-        nextTickers[ticker.symbol] = ticker;
+      if (response.statusCode != 200) {
+        throw Exception('LBank tickers-full HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length.clamp(0, 240).toInt())}');
       }
-    }
-    if (nextTickers.isEmpty) {
-      throw StateError('LBank tickers-full returned no valid futures prices.');
-    }
 
-    _tickers
-      ..clear()
-      ..addAll(nextTickers);
-    _symbols = nextTickers.keys.toList()..sort();
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('Invalid LBank tickers-full response');
+      }
+      if (decoded['code']?.toString() != '200') {
+        final code = decoded['code']?.toString() ?? 'unknown';
+        final message = decoded['message']?.toString() ?? 'Unknown API error';
+        throw Exception('LBank API error $code: $message');
+      }
+
+      final data = decoded['data'];
+      final rows = data is Map ? data['list'] : null;
+      if (rows is! List) {
+        throw const FormatException('LBank tickers-full response has no data.list');
+      }
+
+      final nextTickers = <String, LBankTicker>{};
+      for (final item in rows.whereType<Map>()) {
+        final ticker = LBankTicker.fromRest(Map<String, dynamic>.from(item));
+        if (ticker.symbol.isNotEmpty && ticker.lastPrice > 0) {
+          nextTickers[ticker.symbol] = ticker;
+        }
+      }
+      if (nextTickers.isEmpty) {
+        throw StateError('LBank tickers-full returned no valid futures prices.');
+      }
+
+      _tickers
+        ..clear()
+        ..addAll(nextTickers);
+      _symbols = nextTickers.keys.toList()..sort();
+    } catch (error) {
+      watch.stop();
+      _lastRestDiagnostic ??= {
+        'method': 'POST',
+        'url': _tickerUri.toString(),
+        'httpStatus': null,
+        'durationMs': watch.elapsedMilliseconds,
+        'transportOrParseError': error.toString(),
+      };
+      _lastRestDiagnostic!['error'] = error.toString();
+      rethrow;
+    }
   }
 
   void _connect() {
