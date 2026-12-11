@@ -26,13 +26,12 @@ class _MarketDataGatewayPageState extends State<MarketDataGatewayPage> {
   }
 
   Future<void> _initialize() async {
-    await _gateway.initialize(startPolling: false);
+    await _gateway.initialize(startPolling: true);
     for (final id in const ['coinmarketcap', 'cryptocompare', 'coingecko', 'coinpaprika']) {
       _keyControllers[id] = TextEditingController(text: _gateway.apiKeyFor(id));
     }
     if (!mounted) return;
     setState(() => _ready = true);
-    await _gateway.refreshAll();
   }
 
   @override
