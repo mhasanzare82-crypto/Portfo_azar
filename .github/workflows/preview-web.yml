@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/lbank-price
     paths:
       - '.github/workflows/preview-web.yml'
       - 'lib/**'
