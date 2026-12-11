@@ -1,18 +1,18 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
-import '../../trade_management/repositories/market_symbols_repository.dart';
-import '../../trade_management/services/lbank_futures_service.dart';
-
-enum _CheckState { waiting, running, success, failed, skipped }
+enum _CheckState { waiting, running, success, failed }
 
 class _DiagnosticStep {
-  _DiagnosticStep(this.title)
+  _DiagnosticStep(this.title, this.endpoint)
       : state = _CheckState.waiting,
         detail = '';
 
   final String title;
+  final String endpoint;
   _CheckState state;
   String detail;
 }
@@ -25,290 +25,290 @@ class LBankDiagnosticsPage extends StatefulWidget {
 }
 
 class _LBankDiagnosticsPageState extends State<LBankDiagnosticsPage> {
-  static const _endpoint = 'https://openapi.lbank.com/api/v3/market/tickers-full';
-  final _repository = MarketSymbolsRepository();
-  final _lbankService = LBankFuturesService();
+  static const _legacyGetEndpoint =
+      'https://lbkperp.lbank.com/cfd/openApi/v1/pub/marketData';
+  static const _v3TickerEndpoint =
+      'https://openapi.lbank.com/api/v3/market/tickers';
+  static const _fullTickerEndpoint =
+      'https://openapi.lbank.com/api/v3/market/tickers-full';
+  static const _testSymbols = <String>['BTCUSDT', 'ETHUSDT'];
+
   final List<_DiagnosticStep> _steps = [
-    _DiagnosticStep('بررسی دسترسی شبکه به سرور LBank'),
-    _DiagnosticStep('دریافت فهرست نمادها و قیمت‌ها از API'),
-    _DiagnosticStep('بررسی معتبر بودن نمادها و قیمت‌ها'),
-    _DiagnosticStep('ذخیره اطلاعات دریافتی در پایگاه داده'),
-    _DiagnosticStep('خواندن مجدد اطلاعات از پایگاه داده'),
+    _DiagnosticStep('روش اول: GET قدیمی (SwapU)', _legacyGetEndpoint),
+    _DiagnosticStep('روش دوم: POST نسخه ۳ با فهرست نمادها', _v3TickerEndpoint),
+    _DiagnosticStep('روش سوم: POST نسخه ۳ با دریافت همه قراردادها', _fullTickerEndpoint),
   ];
 
   bool _running = false;
   DateTime? _lastRun;
-  int? _httpStatus;
-  int _receivedCount = 0;
   String _report = 'هنوز آزمایشی اجرا نشده است.';
+
+  String _normalize(String value) {
+    var symbol = value.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    if (symbol.endsWith('SWAP')) symbol = symbol.substring(0, symbol.length - 4);
+    return symbol;
+  }
+
+  double? _readPrice(dynamic value) {
+    final number = value is num
+        ? value.toDouble()
+        : double.tryParse(value?.toString().replaceAll(',', '').trim() ?? '');
+    return number != null && number.isFinite && number > 0 ? number : null;
+  }
+
+  void _collectRows(dynamic node, Map<String, double> output, Set<String> wanted) {
+    if (node is List) {
+      for (final item in node) {
+        _collectRows(item, output, wanted);
+      }
+      return;
+    }
+    if (node is! Map) return;
+    final map = Map<String, dynamic>.from(node);
+    final rawSymbol = map['symbol'] ?? map['s'] ?? map['instrument'] ??
+        map['contract'] ?? map['contractCode'] ?? map['instrumentId'];
+    if (rawSymbol != null) {
+      final symbol = _normalize(rawSymbol.toString());
+      if (wanted.contains(symbol)) {
+        final price = _readPrice(map['lastPrice'] ?? map['c'] ?? map['last'] ??
+            map['price'] ?? map['close']);
+        if (price != null) output[symbol] = price;
+      }
+    }
+    for (final value in map.values) {
+      if (value is Map || value is List) _collectRows(value, output, wanted);
+    }
+  }
+
+  Future<http.Response> _get(Uri uri) => http
+      .get(uri, headers: const {'Accept': 'application/json'})
+      .timeout(const Duration(seconds: 20));
+
+  Future<http.Response> _post(String endpoint, Map<String, dynamic> body) {
+    final timestamp = DateTime.now().microsecondsSinceEpoch * 1000;
+    return http.post(
+      Uri.parse(endpoint),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'ex-timestamp': timestamp.toString(),
+      },
+      body: jsonEncode(body),
+    ).timeout(const Duration(seconds: 25));
+  }
+
+  void _validateHttp(http.Response response, String method) {
+    if (response.statusCode != 200) {
+      final excerpt = response.body.substring(
+        0, response.body.length > 300 ? 300 : response.body.length);
+      throw Exception(method + ': HTTP ' + response.statusCode.toString() +
+          '; پاسخ: ' + excerpt);
+    }
+  }
+
+  dynamic _decode(http.Response response) {
+    final dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } on FormatException {
+      throw const FormatException('پاسخ سرور JSON معتبر نیست.');
+    }
+    if (decoded is! Map) throw const FormatException('ساختار پاسخ سرور معتبر نیست.');
+    final code = int.tryParse(decoded['code']?.toString() ?? '');
+    if (code != null && code != 200) {
+      throw Exception('کد خطای LBank: ' + decoded['code'].toString() +
+          '؛ ' + (decoded['message'] ?? decoded['msg'] ?? 'بدون توضیح').toString());
+    }
+    return decoded;
+  }
+
+  String _formatResult(http.Response response, Map<String, double> prices, String note) {
+    final priceText = prices.isEmpty
+        ? 'برای نمادهای آزمایشی قیمت قابل‌استفاده پیدا نشد.'
+        : prices.entries.map((e) => e.key + '=' + e.value.toString()).join('، ');
+    return 'HTTP ' + response.statusCode.toString() + '. ' + note +
+        ' تعداد قیمت معتبر: ' + prices.length.toString() + '/' +
+        _testSymbols.length.toString() + '. ' + priceText;
+  }
+
+  Future<String> _testLegacyGet() async {
+    final uri = Uri.parse(_legacyGetEndpoint)
+        .replace(queryParameters: const {'productGroup': 'SwapU'});
+    final response = await _get(uri);
+    _validateHttp(response, 'GET قدیمی');
+    final decoded = _decode(response);
+    final prices = <String, double>{};
+    _collectRows(decoded, prices, _testSymbols.toSet());
+    return _formatResult(response, prices,
+        'GET با productGroup=SwapU؛ بررسی ساختار تو در توی پاسخ.');
+  }
+
+  Future<String> _testV3SelectedSymbols() async {
+    final response = await _post(_v3TickerEndpoint, {
+      'category': 'linear',
+      'symbols': _testSymbols,
+    });
+    _validateHttp(response, 'POST تیکر نمادهای انتخابی');
+    final decoded = _decode(response);
+    final prices = <String, double>{};
+    _collectRows(decoded, prices, _testSymbols.toSet());
+    return _formatResult(response, prices,
+        'POST با category=linear و نمادهای ' + _testSymbols.join(', ') + '.');
+  }
+
+  Future<String> _testV3FullTickers() async {
+    final response = await _post(_fullTickerEndpoint, const {'category': 'linear'});
+    _validateHttp(response, 'POST تیکر کامل');
+    final decoded = _decode(response);
+    final prices = <String, double>{};
+    _collectRows(decoded, prices, _testSymbols.toSet());
+    final data = decoded['data'];
+    final rows = data is Map ? data['list'] : data;
+    final count = rows is List ? rows.length : 0;
+    return _formatResult(response, prices,
+        'POST همه قراردادهای linear؛ تعداد ردیف‌های پاسخ: ' + count.toString() + '.');
+  }
 
   Future<void> _runDiagnostics() async {
     if (_running) return;
     setState(() {
       _running = true;
       _lastRun = DateTime.now();
-      _httpStatus = null;
-      _receivedCount = 0;
       _report = '';
       for (final step in _steps) {
-        step.state = _CheckState.waiting;
-        step.detail = '';
+        step..state = _CheckState.waiting..detail = '';
       }
     });
 
-    List<dynamic> symbols = [];
+    final tests = <Future<String> Function()>[
+      _testLegacyGet,
+      _testV3SelectedSymbols,
+      _testV3FullTickers,
+    ];
 
-    Future<void> executeStep(
-      int index,
-      Future<String> Function() action,
-    ) async {
+    for (var i = 0; i < _steps.length; i++) {
       if (!mounted) return;
       setState(() {
-        _steps[index].state = _CheckState.running;
-        _steps[index].detail = 'در حال بررسی...';
+        _steps[i]..state = _CheckState.running..detail = 'در حال ارسال درخواست مستقل...';
       });
       try {
-        final detail = await action();
+        final detail = await tests[i]();
         if (!mounted) return;
         setState(() {
-          _steps[index].state = _CheckState.success;
-          _steps[index].detail = detail;
+          _steps[i]..state = _CheckState.success..detail = detail;
         });
       } catch (error) {
         if (!mounted) return;
         setState(() {
-          _steps[index].state = _CheckState.failed;
-          _steps[index].detail = error.toString();
+          _steps[i]..state = _CheckState.failed..detail = error.toString();
         });
-        rethrow;
       }
     }
 
-    try {
-      try {
-      await executeStep(0, () async {
-        // Any HTTP response (including 403/404) proves DNS resolution and TLS
-        // connection succeeded; the market endpoint itself is tested next.
-        final response = await http
-            .get(Uri.parse('https://openapi.lbank.com/'))
-            .timeout(const Duration(seconds: 12));
-        _httpStatus = response.statusCode;
-        return 'اتصال HTTPS برقرار شد. پاسخ سرور: HTTP ${response.statusCode}. '
-            'حتی پاسخ 403 یا 404 نیز در این مرحله به معنی برقراری اتصال است.';
-      });
-    } catch (_) {
-      _skipFrom(1, 'به دلیل ناموفق بودن اتصال شبکه، این مرحله اجرا نشد.');
-      rethrow;
-    }
-
-    try {
-      await executeStep(1, () async {
-        final result = await _lbankService.fetchAll()
-            .timeout(const Duration(seconds: 25));
-        symbols = result;
-        _receivedCount = result.length;
-        return 'پاسخ API دریافت شد؛ ${result.length} نماد برگشت داده شد.';
-      });
-    } catch (_) {
-      _skipFrom(2, 'به دلیل ناموفق بودن دریافت API، این مرحله اجرا نشد.');
-      _skipFrom(3, 'به دلیل نبود اطلاعات معتبر، ذخیره‌سازی انجام نشد.');
-      _skipFrom(4, 'به دلیل انجام نشدن ذخیره‌سازی، خواندن مجدد ممکن نبود.');
-      rethrow;
-    }
-
-    try {
-      await executeStep(2, () async {
-        if (symbols.isEmpty) {
-          throw const FormatException('فهرست نمادها خالی است.');
-        }
-        final first = symbols.first;
-        final symbol = first.symbol.toString();
-        final price = (first.lastPrice as num).toDouble();
-        if (symbol.isEmpty || !symbol.endsWith('USDT') ||
-            !price.isFinite || price <= 0) {
-          throw FormatException('نماد یا قیمت نامعتبر است: $symbol / $price');
-        }
-        return 'نمونه معتبر: $symbol با قیمت $price؛ تعداد کل: ${symbols.length}.';
-      });
-    } catch (_) {
-      _skipFrom(3, 'به دلیل نامعتبر بودن داده‌ها، ذخیره‌سازی انجام نشد.');
-      _skipFrom(4, 'به دلیل انجام نشدن ذخیره‌سازی، خواندن مجدد ممکن نبود.');
-      rethrow;
-    }
-
-    try {
-      await executeStep(3, () async {
-        await _repository.saveSnapshot(
-          symbols.cast(),
-        );
-        return 'ذخیره ${symbols.length} نماد در جدول محلی بازار انجام شد.';
-      });
-    } catch (_) {
-      _skipFrom(4, 'ذخیره‌سازی ناموفق بود؛ خواندن مجدد انجام نشد.');
-      rethrow;
-    }
-
-    await executeStep(4, () async {
-      final first = symbols.first;
-      final stored = await _repository.findSymbol(first.symbol.toString());
-      if (stored == null) {
-        throw StateError('نماد ${first.symbol} پس از ذخیره در پایگاه داده پیدا نشد.');
-      }
-      if (stored.lastPrice <= 0) {
-        throw StateError('قیمت ذخیره‌شده برای ${first.symbol} معتبر نیست.');
-      }
-      return 'خواندن موفق: ${stored.symbol} = ${stored.lastPrice}.';
-    });
-      } catch (_) {
-        // The failed step already contains the original exception; retain it in the report.
-      }
-
-    if (mounted) {
-      setState(() {
-        _running = false;
-        _report = _buildReport();
-      });
-    }
-  }
-
-  void _skipFrom(int start, String reason) {
     if (!mounted) return;
     setState(() {
-      for (var i = start; i < _steps.length; i++) {
-        if (_steps[i].state == _CheckState.waiting) {
-          _steps[i].state = _CheckState.skipped;
-          _steps[i].detail = reason;
-        }
-      }
+      _running = false;
+      _report = _buildReport();
     });
-  }
-
-  String _buildReport() {
-    final buffer = StringBuffer()
-      ..writeln('گزارش عیب‌یابی LBank')
-      ..writeln('زمان: ${_lastRun?.toIso8601String() ?? '-'}')
-      ..writeln('نشانی API: $_endpoint')
-      ..writeln('تعداد نمادهای دریافت‌شده: $_receivedCount')
-      ..writeln('وضعیت HTTP اتصال پایه: ${_httpStatus ?? '-'}')
-      ..writeln('');
-    for (final step in _steps) {
-      buffer.writeln('${step.title}: ${_stateLabel(step.state)}');
-      buffer.writeln(step.detail);
-      buffer.writeln('');
-    }
-    return buffer.toString();
   }
 
   String _stateLabel(_CheckState state) {
     switch (state) {
-      case _CheckState.waiting:
-        return 'در انتظار';
-      case _CheckState.running:
-        return 'در حال اجرا';
-      case _CheckState.success:
-        return 'موفق';
-      case _CheckState.failed:
-        return 'ناموفق';
-      case _CheckState.skipped:
-        return 'اجرا نشد';
+      case _CheckState.waiting: return 'در انتظار';
+      case _CheckState.running: return 'در حال اجرا';
+      case _CheckState.success: return 'پاسخ HTTP دریافت شد';
+      case _CheckState.failed: return 'ناموفق';
     }
   }
 
   Color _stateColor(_CheckState state, ColorScheme colors) {
     switch (state) {
-      case _CheckState.success:
-        return Colors.green;
-      case _CheckState.failed:
-        return colors.error;
-      case _CheckState.running:
-        return colors.primary;
-      case _CheckState.skipped:
-        return colors.outline;
-      case _CheckState.waiting:
-        return colors.outline;
+      case _CheckState.success: return Colors.green;
+      case _CheckState.failed: return colors.error;
+      case _CheckState.running: return colors.primary;
+      case _CheckState.waiting: return colors.outline;
     }
   }
 
   IconData _stateIcon(_CheckState state) {
     switch (state) {
-      case _CheckState.success:
-        return Icons.check_circle;
-      case _CheckState.failed:
-        return Icons.error;
-      case _CheckState.running:
-        return Icons.sync;
-      case _CheckState.skipped:
-        return Icons.remove_circle_outline;
-      case _CheckState.waiting:
-        return Icons.radio_button_unchecked;
+      case _CheckState.success: return Icons.check_circle;
+      case _CheckState.failed: return Icons.error;
+      case _CheckState.running: return Icons.sync;
+      case _CheckState.waiting: return Icons.radio_button_unchecked;
     }
   }
 
-  @override
-  void dispose() {
-    _lbankService.dispose();
-    super.dispose();
+  String _buildReport() {
+    final buffer = StringBuffer()
+      ..writeln('گزارش مقایسه سه روش دریافت قیمت LBank')
+      ..writeln('زمان: ' + (_lastRun?.toIso8601String() ?? '-'))
+      ..writeln('نمادهای آزمایشی: ' + _testSymbols.join(', '))
+      ..writeln('توجه: هر سه درخواست مستقل اجرا شده‌اند.')
+      ..writeln('');
+    for (final step in _steps) {
+      buffer
+        ..writeln(step.title)
+        ..writeln('نشانی: ' + step.endpoint)
+        ..writeln('وضعیت: ' + _stateLabel(step.state))
+        ..writeln(step.detail)
+        ..writeln('');
+    }
+    return buffer.toString();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('عیب‌یابی اتصال LBank')),
+      appBar: AppBar(title: const Text('آزمایش مقایسه‌ای LBank')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           const Text(
-            'با اجرای این آزمایش، اتصال اینترنت، دسترسی به سرور LBank، '
-            'دریافت قیمت‌ها و ذخیره‌سازی محلی بررسی می‌شود. این آزمایش '
-            'از همان سرویس دریافت قیمت برنامه استفاده می‌کند.',
+            'سه روش دریافت قیمت نسخه‌های قبلی و فعلی جداگانه با دو نماد BTCUSDT '
+            'و ETHUSDT آزمایش می‌شوند. شکست یک روش مانع اجرای دو روش دیگر نیست. '
+            'این آزمایش تنظیمات و داده‌های معاملاتی را تغییر نمی‌دهد.',
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _running ? null : _runDiagnostics,
             icon: _running
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                ? const SizedBox(width: 18, height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.play_arrow),
-            label: Text(_running ? 'آزمایش در حال اجراست...' : 'شروع آزمایش اتصال LBank'),
+            label: Text(_running ? 'آزمایش در حال اجراست...' : 'اجرای هر سه آزمایش'),
           ),
           if (_lastRun != null) ...[
             const SizedBox(height: 8),
-            Text('زمان شروع: ${_lastRun!.toLocal()}'),
+            Text('زمان شروع: ' + _lastRun!.toLocal().toString()),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           for (final step in _steps)
             Card(
               child: ListTile(
-                leading: Icon(
-                  _stateIcon(step.state),
-                  color: _stateColor(step.state, colors),
-                ),
+                isThreeLine: true,
+                leading: Icon(_stateIcon(step.state),
+                    color: _stateColor(step.state, colors)),
                 title: Text(step.title),
-                subtitle: step.detail.isEmpty ? null : Text(step.detail),
+                subtitle: Text(step.endpoint + '\n' + _stateLabel(step.state) +
+                    '\n' + step.detail),
                 trailing: step.state == _CheckState.running
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                    ? const SizedBox(width: 18, height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2))
                     : null,
               ),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: _lastRun == null
-                ? null
-                : () {
-                    _report = _buildReport();
-                    Clipboard.setData(ClipboardData(text: _report));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('گزارش آزمایش کپی شد.')),
-                    );
-                  },
+            onPressed: _lastRun == null ? null : () async {
+              _report = _buildReport();
+              await Clipboard.setData(ClipboardData(text: _report));
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('گزارش سه آزمایش کپی شد.')),
+              );
+            },
             icon: const Icon(Icons.copy),
             label: const Text('کپی گزارش کامل برای ارسال'),
           ),
