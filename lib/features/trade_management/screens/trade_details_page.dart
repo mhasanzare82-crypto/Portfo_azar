@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/number_formatting/number_format_settings.dart';
 import '../models/trade.dart';
 import '../models/experience.dart';
 import '../models/custom_field.dart';
@@ -8,6 +9,8 @@ import '../repositories/pre_trade_repository.dart';
 import '../repositories/trade_note_repository.dart';
 import '../repositories/trade_pnl_history_repository.dart';
 import '../repositories/trade_repository.dart';
+import '../calculators/pnl_calculator.dart';
+import '../../../core/market_data/market_data_service.dart';
 import 'trade_edit_dialog.dart';
 
 class TradeDetailsPage extends StatefulWidget {
@@ -111,7 +114,25 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
   @override Widget build(BuildContext context){
     final t=widget.trade;
     return Scaffold(appBar:AppBar(title:Text('جزئیات ${t.assetSymbol}'),actions:[IconButton(onPressed:_editTrade,icon:const Icon(Icons.edit_outlined),tooltip:'ویرایش معامله'),IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
-      body:_loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(14),children:[
+      body:_loading?const Center(child:CircularProgressIndicator()):AnimatedBuilder(
+        animation: MarketDataService.instance,
+        builder: (context, _) {
+          final candidatePrice = t.tradeStatus == TradeStatus.open
+              ? MarketDataService.instance.priceFor(t.assetSymbol)
+              : null;
+          final updatedAt = t.tradeStatus == TradeStatus.open
+              ? MarketDataService.instance.updatedAtFor(t.assetSymbol)
+              : null;
+          final livePrice = candidatePrice != null && candidatePrice > 0 &&
+                  updatedAt != null &&
+                  DateTime.now().difference(updatedAt) <= const Duration(minutes: 2)
+              ? candidatePrice
+              : null;
+          final livePnl = livePrice == null ? null : PnlCalculator.netPnl(t, livePrice);
+          final liveRoi = livePnl == null || t.marginAmount <= 0
+              ? null
+              : livePnl / t.marginAmount * 100;
+          return ListView(padding:const EdgeInsets.all(14),children:[
         _section('مشخصات معامله',[
           _row('وضعیت',t.tradeStatus==TradeStatus.open?'باز':'بسته'),
           _row('جهت',t.tradeDirection==TradeDirection.long?'لانگ':'شورت'),
@@ -119,7 +140,12 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           _row('قیمت ورود',_n(t.entryPrice)),_row('قیمت خروج',t.tradeStatus==TradeStatus.closed?_n(t.exitPrice):'هنوز ثبت نشده'),
           _row('مارجین','${t.marginAmount} USD'),_row('اهرم','${t.leverageValue}x'),
           _row('حجم','${t.volumeAmount} USD'),_row('حد ضرر',_n(t.stopPrice)),_row('حد سود',_n(t.targetPrice)),
-          _row('کارمزد','${t.tradeFee} USD'),_row('سود/زیان',t.tradeStatus==TradeStatus.closed?'${t.finalPnl} USD':'پس از ثبت قیمت خروج محاسبه می‌شود'),
+          _row('کارمزد','${t.tradeFee} USD'),
+          if(t.tradeStatus==TradeStatus.open) _row('قیمت لحظه‌ای',livePrice == null ? 'قیمت در دسترس نیست' : NumberFormatSettings.instance.formatNumber(livePrice)),
+          _row('سود/زیان',t.tradeStatus==TradeStatus.closed
+              ? '${NumberFormatSettings.instance.formatNumber(t.finalPnl)} USD'
+              : livePnl == null ? 'در انتظار قیمت معتبر' : '${NumberFormatSettings.instance.formatNumber(livePnl)} USD'),
+          if(t.tradeStatus==TradeStatus.open) _row('بازده مارجین',liveRoi == null ? '—' : '${NumberFormatSettings.instance.formatNumber(liveRoi)}%'),
           _row('نسبت ریسک به بازده',t.tradeRiskReward.toStringAsFixed(2)),
           _row('زمان ورود',t.entryTime.toLocal().toString()),
         ]),
@@ -144,7 +170,10 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           if(_notesItems.isEmpty)const Text('یادداشتی برای این نماد ثبت نشده است.'),
           ..._notesItems.map((n)=>Card(child:ListTile(title:Text(n['title']?.toString()??''),subtitle:Text(n['content']?.toString()??'',maxLines:3,overflow:TextOverflow.ellipsis)))),
         ]),
-      ]));
+      ]);
+        },
+      ),
+    );
   }
   String _n(double? v)=>v==null?'—':v.toString();
   Widget _section(String title,List<Widget> children)=>Card(margin:const EdgeInsets.only(bottom:14),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(title,style:Theme.of(context).textTheme.titleMedium),const Divider(),...children])));
