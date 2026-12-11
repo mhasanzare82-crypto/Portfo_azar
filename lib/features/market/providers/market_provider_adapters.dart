@@ -196,23 +196,36 @@ class BinanceAdapter extends HttpMarketProviderAdapter {
 
   @override
   Future<List<MarketQuote>> fetch({String? apiKey}) async {
-    final results = await Future.wait([
-      getJson('https://api.binance.com/api/v3/ticker/24hr'),
-      getJson('https://fapi.binance.com/fapi/v1/ticker/24hr'),
-    ]);
+    final urls = [
+      'https://api.binance.com/api/v3/ticker/24hr',
+      'https://fapi.binance.com/fapi/v1/ticker/24hr',
+    ];
+    final results = await Future.wait(urls.map((url) async {
+      try { return {'data': await getJson(url)}; }
+      catch (error) { return {'error': error}; }
+    }));
     final out = <MarketQuote>[];
+    final errors = <Object>[];
     for (var i = 0; i < results.length; i++) {
-      final rows = results[i];
-      if (rows is! List) continue;
+      final rows = results[i]['data'];
+      if (rows is! List) {
+        final error = results[i]['error'];
+        if (error != null) errors.add(error as Object);
+        continue;
+      }
       for (final item in rows.whereType<Map>()) {
         final row = Map<String, dynamic>.from(item);
         final symbol = (row['symbol'] ?? '').toString();
-        final q = quote(symbol: symbol, price: row['lastPrice'], raw: row, quoteAsset: symbol.endsWith('USDT') ? 'USDT' : null,
+        final q = quote(symbol: symbol, price: row['lastPrice'],
+          raw: {...row, 'marketType': i == 0 ? 'spot' : 'futures'},
+          quoteAsset: symbol.endsWith('USDT') ? 'USDT' : null,
+          priceKind: i == 0 ? 'Spot Last' : 'Futures Last',
           change24h: row['priceChangePercent'], high24h: row['highPrice'], low24h: row['lowPrice'],
           volume24h: row['quoteVolume'], updatedAt: row['closeTime']);
         if (q != null) out.add(q);
       }
     }
+    if (out.isEmpty && errors.isNotEmpty) throw Exception(errors.join(' | '));
     return out;
   }
 }
@@ -223,24 +236,38 @@ class BybitAdapter extends HttpMarketProviderAdapter {
 
   @override
   Future<List<MarketQuote>> fetch({String? apiKey}) async {
-    final results = await Future.wait([
-      getJson('https://api.bybit.com/v5/market/tickers?category=spot'),
-      getJson('https://api.bybit.com/v5/market/tickers?category=linear'),
-    ]);
+    final urls = [
+      'https://api.bybit.com/v5/market/tickers?category=spot',
+      'https://api.bybit.com/v5/market/tickers?category=linear',
+    ];
+    final results = await Future.wait(urls.map((url) async {
+      try { return {'data': await getJson(url)}; }
+      catch (error) { return {'error': error}; }
+    }));
     final out = <MarketQuote>[];
-    for (final response in results) {
-      if (response is! Map || response['retCode'] != 0) throw Exception('Bybit API: ${response is Map ? response['retMsg'] : 'invalid response'}');
+    final errors = <Object>[];
+    for (var i = 0; i < results.length; i++) {
+      final response = results[i]['data'];
+      if (response is! Map || response['retCode'] != 0) {
+        final error = results[i]['error'] ?? (response is Map ? response['retMsg'] : 'Bybit invalid response');
+        errors.add(Exception('Bybit: $error'));
+        continue;
+      }
       final rows = response['result'] is Map ? response['result']['list'] : null;
       if (rows is! List) continue;
       for (final item in rows.whereType<Map>()) {
         final row = Map<String, dynamic>.from(item);
         final symbol = (row['symbol'] ?? '').toString();
-        final q = quote(symbol: symbol, price: row['lastPrice'], raw: row, quoteAsset: symbol.endsWith('USDT') ? 'USDT' : null,
+        final q = quote(symbol: symbol, price: row['lastPrice'],
+          raw: {...row, 'marketType': i == 0 ? 'spot' : 'linear'},
+          quoteAsset: symbol.endsWith('USDT') ? 'USDT' : null,
+          priceKind: i == 0 ? 'Spot Last' : 'Linear Last',
           change24h: number(row['price24hPcnt']) == null ? null : number(row['price24hPcnt'])! * 100,
           high24h: row['highPrice24h'], low24h: row['lowPrice24h'], volume24h: row['turnover24h'], updatedAt: row['ts']);
         if (q != null) out.add(q);
       }
     }
+    if (out.isEmpty && errors.isNotEmpty) throw Exception(errors.join(' | '));
     return out;
   }
 }
@@ -251,24 +278,38 @@ class OkxAdapter extends HttpMarketProviderAdapter {
 
   @override
   Future<List<MarketQuote>> fetch({String? apiKey}) async {
-    final results = await Future.wait([
-      getJson('https://www.okx.com/api/v5/market/tickers?instType=SPOT'),
-      getJson('https://www.okx.com/api/v5/market/tickers?instType=SWAP'),
-    ]);
+    final urls = [
+      'https://www.okx.com/api/v5/market/tickers?instType=SPOT',
+      'https://www.okx.com/api/v5/market/tickers?instType=SWAP',
+    ];
+    final results = await Future.wait(urls.map((url) async {
+      try { return {'data': await getJson(url)}; }
+      catch (error) { return {'error': error}; }
+    }));
     final out = <MarketQuote>[];
-    for (final response in results) {
-      if (response is! Map || response['code'] != '0') throw Exception('OKX API: ${response is Map ? response['msg'] : 'invalid response'}');
+    final errors = <Object>[];
+    for (var i = 0; i < results.length; i++) {
+      final response = results[i]['data'];
+      if (response is! Map || response['code'] != '0') {
+        final error = results[i]['error'] ?? (response is Map ? response['msg'] : 'OKX invalid response');
+        errors.add(Exception('OKX: $error'));
+        continue;
+      }
       final rows = response['data'];
       if (rows is! List) continue;
       for (final item in rows.whereType<Map>()) {
         final row = Map<String, dynamic>.from(item);
         final instrument = (row['instId'] ?? '').toString();
         final symbol = instrument.replaceAll('-SWAP', '').replaceAll('-', '');
-        final q = quote(symbol: symbol, price: row['last'], raw: row, quoteAsset: symbol.endsWith('USDT') ? 'USDT' : null,
+        final q = quote(symbol: symbol, price: row['last'],
+          raw: {...row, 'marketType': i == 0 ? 'spot' : 'swap'},
+          quoteAsset: symbol.endsWith('USDT') ? 'USDT' : null,
+          priceKind: i == 0 ? 'Spot Last' : 'Swap Last',
           high24h: row['high24h'], low24h: row['low24h'], volume24h: row['volCcy24h'], updatedAt: row['ts']);
         if (q != null) out.add(q);
       }
     }
+    if (out.isEmpty && errors.isNotEmpty) throw Exception(errors.join(' | '));
     return out;
   }
 }
