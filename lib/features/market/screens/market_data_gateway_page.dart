@@ -132,8 +132,12 @@ class _MarketDataGatewayPageState extends State<MarketDataGatewayPage> {
                         title: Text(provider.name),
                         subtitle: Text(
                           status.loading ? 'در حال دریافت...' :
-                          status.error != null ? 'خطا: ${status.error}' :
-                          '${status.quoteCount} نماد · ${_lastUpdate(status.lastSuccessAt)}',
+                          status.error != null ? 'خطا: ${status.error} · قیمت‌های موفق قبلی حفظ شده‌اند' :
+                          (status.lastSuccessAt != null &&
+                            DateTime.now().difference(status.lastSuccessAt!) >
+                              Duration(seconds: _gateway.refreshIntervalSeconds * 2))
+                            ? 'داده‌های قبلی قدیمی شده‌اند · ${_lastUpdate(status.lastSuccessAt)}'
+                            : '${status.quoteCount} نماد · ${_lastUpdate(status.lastSuccessAt)}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
