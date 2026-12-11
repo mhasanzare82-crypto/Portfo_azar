@@ -152,7 +152,7 @@ class _MarketTickerTile extends StatelessWidget {
     final change = ticker?.change24h;
     final positive = (change ?? 0) >= 0;
     return ListTile(
-      title: Text(symbol, style: const TextStyle(fontWeight: FontWeight.w600)),
+      title: AppEnglishText(symbol, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: ticker == null
           ? const Text('در انتظار قیمت...')
           : AppNumericText(
