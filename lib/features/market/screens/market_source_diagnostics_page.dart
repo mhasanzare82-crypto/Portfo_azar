@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -6,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../providers/market_provider_adapters.dart';
 import '../services/market_data_gateway.dart';
+import '../services/lbank_market_service.dart';
 
 class MarketSourceDiagnosticsPage extends StatefulWidget {
   const MarketSourceDiagnosticsPage({super.key});
@@ -47,27 +47,38 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
       _finishedAt = null;
     });
 
-    // Sequential execution avoids creating an artificial rate-limit spike.
-    for (final provider in _gateway.providers) {
-      final result = await _testProvider(provider);
-      if (!mounted) return;
-      setState(() {
-        _results.add(result);
-        _completed++;
-      });
+    // Pause periodic polling so diagnostic requests do not overlap normal refreshes.
+    _gateway.pausePolling();
+    try {
+      // Sequential execution avoids creating an artificial rate-limit spike.
+      for (final provider in _gateway.providers) {
+        final result = await _testProvider(provider);
+        if (!mounted) return;
+        setState(() {
+          _results.add(result);
+          _completed++;
+        });
+      }
+    } finally {
+      _gateway.resumePolling();
+      if (mounted) {
+        setState(() {
+          _running = false;
+          _finishedAt = DateTime.now().toUtc();
+        });
+      }
     }
-
-    if (!mounted) return;
-    setState(() {
-      _running = false;
-      _finishedAt = DateTime.now().toUtc();
-    });
   }
 
   Future<Map<String, dynamic>> _testProvider(MarketProviderAdapter provider) async {
     final watch = Stopwatch()..start();
     final started = DateTime.now().toUtc();
     try {
+      if (provider.id == 'lbank') {
+        final lbank = LBankMarketService.instance;
+        await lbank.initialize(forceRefresh: true);
+        if (lbank.lastError != null) throw StateError(lbank.lastError!);
+      }
       final quotes = await provider.fetch(apiKey: _gateway.apiKeyFor(provider.id))
           .timeout(const Duration(seconds: 65));
       watch.stop();
