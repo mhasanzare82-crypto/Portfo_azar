@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/market_data/market_data_service.dart';
 import '../repositories/capital_management_repository.dart';
 
 class CapitalManagementPage extends StatefulWidget {
@@ -17,16 +18,30 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
   @override
   void initState() {
     super.initState();
+    MarketDataService.instance.addListener(_onMarketDataChanged);
     _load();
   }
 
-  Future<void> _load() async {
-    if (mounted) setState(() {
+  @override
+  void dispose() {
+    MarketDataService.instance.removeListener(_onMarketDataChanged);
+    super.dispose();
+  }
+
+  void _onMarketDataChanged() => _load(showLoading: false);
+
+  Future<void> _load({bool showLoading = true}) async {
+    if (mounted && showLoading) setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final result = await _repository.getCapitalSummary();
+      final prices = <String, double>{};
+      for (final symbol in MarketDataService.instance.symbols) {
+        final price = MarketDataService.instance.priceFor(symbol);
+        if (price != null && price > 0) prices[symbol] = price;
+      }
+      final result = await _repository.getCapitalSummary(prices: prices);
       if (!mounted) return;
       setState(() {
         _summary = result;
@@ -43,6 +58,8 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
 
   double _value(String key) =>
       (_summary[key] as num?)?.toDouble() ?? 0;
+
+  bool _unavailable(String key) => _summary[key] == null;
 
   String _money(double value) => '\$' + value.toStringAsFixed(2);
 
@@ -84,9 +101,12 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
   Widget _priceStatus() {
     final openCount = (_summary['open_trade_count'] as num?)?.toInt() ?? 0;
     final missing = _symbols('missing_symbols');
+    final priceFresh = _summary['price_fresh'] == true;
     final message = openCount == 0
         ? 'معامله بازی وجود ندارد.'
-        : 'قیمت زنده در برنامه غیرفعال است؛ سود و زیان شناور محاسبه نمی‌شود و در سرمایه فعلی لحاظ نشده است.';
+        : priceFresh
+            ? 'قیمت تمام معاملات باز دریافت شده است؛ سود شناور و سرمایه فعلی به‌روز هستند.'
+            : 'برای همه معاملات باز قیمت معتبر نداریم؛ سود شناور و سرمایه فعلی تا تکمیل قیمت‌ها نمایش داده نمی‌شوند.';
 
     return Card(
       child: Padding(
@@ -140,12 +160,13 @@ class _CapitalManagementPageState extends State<CapitalManagementPage> {
                       'سود و زیان شناور معاملات باز',
                       _value('floating_pnl'),
                       pnl: true,
-                      unavailable: _hasOpenTrades,
+                      unavailable: _unavailable('floating_pnl'),
                     ),
                     _metric(
                       'سرمایه فعلی',
                       _value('current_capital'),
                       emphasis: true,
+                      unavailable: _unavailable('current_capital'),
                     ),
                     const SizedBox(height: 8),
                     _priceStatus(),
