@@ -8,7 +8,7 @@ class LivePriceSettingsStore {
   static final LivePriceSettingsStore instance = LivePriceSettingsStore._();
 
   static const int defaultIntervalSeconds = 12;
-  static const int minimumIntervalSeconds = 3;
+  static const int minimumIntervalSeconds = 1;
   static const int maximumIntervalSeconds = 3600;
   static const String _preferenceKey = 'lbank_price_update_interval_seconds';
 
