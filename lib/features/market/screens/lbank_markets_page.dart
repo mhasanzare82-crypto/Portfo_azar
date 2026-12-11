@@ -155,7 +155,7 @@ class _MarketTickerTile extends StatelessWidget {
       title: Text(symbol, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: ticker == null
           ? const Text('در انتظار قیمت...')
-          : Text(
+          : AppNumericText(
               'Mark: ${ticker!.markPrice == null ? '—' : _price(ticker!.markPrice!)}'
               '   Index: ${ticker!.indexPrice == null ? '—' : _price(ticker!.indexPrice!)}',
             ),
