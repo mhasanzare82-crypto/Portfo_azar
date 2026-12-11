@@ -14,21 +14,56 @@ abstract class MarketProviderAdapter {
 abstract class HttpMarketProviderAdapter implements MarketProviderAdapter {
   HttpMarketProviderAdapter({http.Client? client}) : client = client ?? http.Client();
   final http.Client client;
+  final List<Map<String, dynamic>> requestDiagnostics = [];
+
+  void clearRequestDiagnostics() => requestDiagnostics.clear();
 
   Future<dynamic> getJson(String url, {Map<String, String> headers = const {}}) async {
-    final response = await client.get(Uri.parse(url), headers: {
-      'Accept': 'application/json',
-      'User-Agent': 'PortfoJadid/1.0',
-      ...headers,
-    }).timeout(const Duration(seconds: 35));
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception('$name HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length.clamp(0, 220).toInt())}');
+    final watch = Stopwatch()..start();
+    var recorded = false;
+    try {
+      final response = await client.get(Uri.parse(url), headers: {
+        'Accept': 'application/json',
+        'User-Agent': 'PortfoJadid/1.0',
+        ...headers,
+      }).timeout(const Duration(seconds: 35));
+      watch.stop();
+      requestDiagnostics.add({
+        'method': 'GET',
+        'url': url,
+        'httpStatus': response.statusCode,
+        'durationMs': watch.elapsedMilliseconds,
+        'responseBytes': utf8.encode(response.body).length,
+        'contentType': response.headers['content-type'],
+      });
+      recorded = true;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception('$name HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length.clamp(0, 220).toInt())}');
+      }
+      dynamic decoded;
+      try {
+        decoded = jsonDecode(response.body);
+      } catch (error) {
+        requestDiagnostics.last['decodeError'] = error.toString();
+        rethrow;
+      }
+      if (decoded is Map && decoded['error'] is List && (decoded['error'] as List).isNotEmpty) {
+        throw Exception('$name API: ${(decoded['error'] as List).join(', ')}');
+      }
+      return decoded;
+    } catch (error) {
+      if (!recorded) {
+        watch.stop();
+        requestDiagnostics.add({
+          'method': 'GET',
+          'url': url,
+          'httpStatus': null,
+          'durationMs': watch.elapsedMilliseconds,
+          'transportError': error.toString(),
+        });
+      }
+      rethrow;
     }
-    final decoded = jsonDecode(response.body);
-    if (decoded is Map && decoded['error'] is List && (decoded['error'] as List).isNotEmpty) {
-      throw Exception('$name API: ${(decoded['error'] as List).join(', ')}');
-    }
-    return decoded;
   }
 
   double? number(dynamic value) {
