@@ -1,78 +1,123 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import '../../../database/app_database.dart';
+import '../../../features/trade_management/services/live_prices_service.dart';
 import '../calculators/capital_pnl_calculator.dart';
 
 class CapitalManagementRepository {
-  static const _marketUrl = 'https://lbkperp.lbank.com/cfd/openApi/v1/pub/marketData';
-  static Map<String, double> _lastValidPrices = {};
+  // Retain the last valid quote during a temporary exchange outage, but expose
+  // whether each quote was refreshed in this request so the UI can label it.
+  static final Map<String, double> _lastValidPrices = {};
+  static final Map<String, DateTime> _lastUpdatedAt = {};
 
   Future<Map<String, Object?>> getCapitalSummary() async {
     final db = await AppDatabase.instance.database;
     final accountRows = await db.query('account_info', limit: 1);
-    final initialCapital = accountRows.isEmpty ? 0.0 : _number(accountRows.first['initial_balance']);
-    final closedRows = await db.query('trades', columns: ['trade_direction','volume_amount','fee_per_hundred','entry_price','exit_price','final_pnl'], where: 'trade_status = ?', whereArgs: ['closed']);
-    final openRows = await db.query('trades', columns: ['asset_symbol','trade_direction','volume_amount','fee_per_hundred','entry_price'], where: 'trade_status = ?', whereArgs: ['open']);
-    final symbols = openRows.map((r) => r['asset_symbol']?.toString().trim().toUpperCase() ?? '').where((s) => s.isNotEmpty).toSet();
-    var priceFresh = false;
+    final initialCapital = accountRows.isEmpty
+        ? 0.0
+        : _number(accountRows.first['initial_balance']);
+
+    final closedRows = await db.query(
+      'trades',
+      columns: [
+        'trade_direction',
+        'volume_amount',
+        'fee_per_hundred',
+        'entry_price',
+        'exit_price',
+        'final_pnl',
+      ],
+      where: 'trade_status = ?',
+      whereArgs: ['closed'],
+    );
+    final openRows = await db.query(
+      'trades',
+      columns: [
+        'asset_symbol',
+        'trade_direction',
+        'volume_amount',
+        'fee_per_hundred',
+        'entry_price',
+      ],
+      where: 'trade_status = ?',
+      whereArgs: ['open'],
+    );
+
+    final symbols = openRows
+        .map((row) => row['asset_symbol']?.toString().trim().toUpperCase() ?? '')
+        .where((symbol) => symbol.isNotEmpty)
+        .toSet();
+
+    final refreshedSymbols = <String>{};
+    String? priceError;
     if (symbols.isEmpty) {
-      _lastValidPrices = {};
-      priceFresh = true;
+      // No open positions means no market quote is required.
+      _lastValidPrices.clear();
+      _lastUpdatedAt.clear();
     } else {
       try {
-        final response = await http.get(Uri.parse(_marketUrl).replace(queryParameters: {'productGroup':'SwapU'}), headers: {'Accept':'application/json'}).timeout(const Duration(seconds: 12));
-        if (response.statusCode != 200) throw Exception('LBank HTTP ${response.statusCode}');
-        final decoded = jsonDecode(response.body);
-        final prices = <String,double>{};
-        for (final symbol in symbols) {
-          final item = _findSymbol(decoded, symbol);
-          if (item == null) continue;
-          final raw = item['lastPrice'] ?? item['last'] ?? item['price'] ?? item['close'];
-          final price = double.tryParse(raw?.toString() ?? '');
-          if (price != null && price.isFinite && price > 0) prices[symbol] = price;
+        final freshPrices = await LivePricesService.fetch(symbols);
+        final updatedAt = DateTime.now();
+        for (final entry in freshPrices.entries) {
+          if (symbols.contains(entry.key) &&
+              entry.value.isFinite &&
+              entry.value > 0) {
+            _lastValidPrices[entry.key] = entry.value;
+            _lastUpdatedAt[entry.key] = updatedAt;
+            refreshedSymbols.add(entry.key);
+          }
         }
-        _lastValidPrices = {..._lastValidPrices, ...prices};
-        priceFresh = prices.length == symbols.length;
-      } catch (_) {
-        priceFresh = false;
+        final notReturned = symbols.difference(refreshedSymbols);
+        if (notReturned.isNotEmpty) {
+          priceError = 'برای برخی نمادها قیمت تازه از صرافی دریافت نشد.';
+        }
+      } catch (error) {
+        priceError = error.toString();
       }
     }
-    final realized = CapitalPnlCalculator.closedPnl(closedRows);
-    final floating = CapitalPnlCalculator.floatingPnl(openRows, _lastValidPrices);
-    final missing = symbols.where((s) => !_lastValidPrices.containsKey(s)).toList();
+
+    final realizedPnl = CapitalPnlCalculator.closedPnl(closedRows);
+    final floatingPnl =
+        CapitalPnlCalculator.floatingPnl(openRows, _lastValidPrices);
+    final missingSymbols = symbols
+        .where((symbol) => !_lastValidPrices.containsKey(symbol))
+        .toList()
+      ..sort();
+    final staleSymbols = symbols
+        .difference(refreshedSymbols)
+        .where((symbol) => _lastValidPrices.containsKey(symbol))
+        .toList()
+      ..sort();
+
+    DateTime? latestQuoteTime;
+    for (final symbol in symbols) {
+      final time = _lastUpdatedAt[symbol];
+      if (time != null &&
+          (latestQuoteTime == null || time.isAfter(latestQuoteTime))) {
+        latestQuoteTime = time;
+      }
+    }
+
     return {
       'initial_capital': initialCapital,
-      'realized_pnl': realized,
-      'floating_pnl': floating,
-      'current_capital': CapitalPnlCalculator.currentCapital(initialCapital: initialCapital, realizedPnl: realized, floatingPnl: floating),
+      'realized_pnl': realizedPnl,
+      'floating_pnl': floatingPnl,
+      'current_capital': CapitalPnlCalculator.currentCapital(
+        initialCapital: initialCapital,
+        realizedPnl: realizedPnl,
+        floatingPnl: floatingPnl,
+      ),
       'open_trade_count': openRows.length,
       'closed_trade_count': closedRows.length,
-      'price_fresh': priceFresh,
-      'missing_symbols': missing,
-      'prices_updated_at': priceFresh ? DateTime.now().toIso8601String() : null,
+      'price_fresh': symbols.difference(refreshedSymbols).isEmpty,
+      'refreshed_symbols': refreshedSymbols.toList()..sort(),
+      'stale_symbols': staleSymbols,
+      'missing_symbols': missingSymbols,
+      'price_error': priceError,
+      'prices_updated_at': latestQuoteTime?.toIso8601String(),
     };
   }
 
-  Map<String,dynamic>? _findSymbol(dynamic data, String symbol) {
-    if (data is List) {
-      for (final row in data) {
-        if (row is Map && _matches(row, symbol)) return Map<String,dynamic>.from(row);
-      }
-    } else if (data is Map) {
-      final map = Map<String,dynamic>.from(data);
-      if (_matches(map, symbol)) return map;
-      for (final value in map.values) {
-        final found = _findSymbol(value, symbol);
-        if (found != null) return found;
-      }
-    }
-    return null;
+  double _number(Object? value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? 0;
   }
-
-  bool _matches(Map row, String symbol) {
-    final value = (row['symbol'] ?? row['contractCode'] ?? row['instrumentId'] ?? row['s']).toString().toUpperCase();
-    return value == symbol || value.replaceAll('_','').replaceAll('-','') == symbol.replaceAll('_','').replaceAll('-','');
-  }
-
-  double _number(Object? value) => value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '') ?? 0;
 }
