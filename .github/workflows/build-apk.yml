@@ -8,6 +8,7 @@ on:
       - feature/trade-management-complete
       - feature/lbank-futures-market-cache
       - feature/lbank-price
+      - feature/multi-source-market-data
       - lbank-price-live
       - setting
       - feature/trade-profit-targets-standalone
