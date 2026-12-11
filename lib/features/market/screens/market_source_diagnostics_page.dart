@@ -73,6 +73,7 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
   Future<Map<String, dynamic>> _testProvider(MarketProviderAdapter provider) async {
     final watch = Stopwatch()..start();
     final started = DateTime.now().toUtc();
+    if (provider is HttpMarketProviderAdapter) provider.clearRequestDiagnostics();
     try {
       if (provider.id == 'lbank') {
         final lbank = LBankMarketService.instance;
@@ -111,6 +112,7 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
         'invalidTimestampCount': invalidTimestamp,
         'sampleQuotes': sample,
         'endpoints': _endpoints[provider.id] ?? const [],
+        'requests': provider is HttpMarketProviderAdapter ? List<Map<String, dynamic>>.from(provider.requestDiagnostics) : const [],
         'error': quotes.isEmpty ? 'Provider returned zero valid quotes.' : null,
       };
     } catch (error) {
@@ -130,6 +132,7 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
         'invalidTimestampCount': null,
         'sampleQuotes': const [],
         'endpoints': _endpoints[provider.id] ?? const [],
+        'requests': provider is HttpMarketProviderAdapter ? List<Map<String, dynamic>>.from(provider.requestDiagnostics) : const [],
         'error': message,
       };
     }
@@ -225,6 +228,14 @@ class _MarketSourceDiagnosticsPageState extends State<MarketSourceDiagnosticsPag
                   _detail('تایم‌استمپ خالی', result['missingTimestampCount']?.toString()),
                   _detail('تایم‌استمپ نامعتبر', result['invalidTimestampCount']?.toString()),
                   if (result['error'] != null) _detail('خطا', result['error'].toString()),
+                  if ((result['requests'] as List).isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    const Align(alignment: Alignment.centerRight, child: Text('جزئیات تک‌تک درخواست‌ها')),
+                    ...((result['requests'] as List).map((request) => _detail(
+                      '${request['method']} · HTTP ${request['httpStatus'] ?? '—'} · ${request['durationMs']} ms',
+                      '${request['url']}\\n${request['transportError'] ?? request['decodeError'] ?? ''}',
+                    ))),
+                  ],
                   const SizedBox(height: 6),
                   const Text('نشانی‌های API مورد استفاده در پیاده‌سازی:'),
                   ...((result['endpoints'] as List).map((e) => SelectableText(e.toString()))),
