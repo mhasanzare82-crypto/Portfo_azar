@@ -71,8 +71,8 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
           _lastLivePriceAt = DateTime.now();
         });
       }
-    } catch (_) {
-      // Keep the last valid quote visible if the exchange is temporarily unavailable.
+    } catch (error) {
+      if (mounted) _message('دریافت قیمت از LBank ناموفق بود: $error', true);
     } finally {
       _priceRequestInFlight = false;
     }
