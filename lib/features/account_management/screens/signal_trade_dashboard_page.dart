@@ -36,21 +36,18 @@ class SignalTradeDashboardPage extends StatelessWidget {
           context,
           icon: Icons.account_balance_wallet_outlined,
           title: 'مدیریت حساب',
-          subtitle: 'مدیریت سرمایه، گزارش سود و زیان و تمام تارگت‌های سود',
           page: const AccountManagementHubPage(),
         ),
         _dashboardCard(
           context,
           icon: Icons.swap_horiz_rounded,
           title: 'مدیریت معاملات',
-          subtitle: 'نمای کلی، ثبت معامله جدید، معاملات باز و تاریخچه',
           page: const TradeManagementPage(),
         ),
         _dashboardCard(
           context,
           icon: Icons.hub_outlined,
           title: 'بازارها',
-          subtitle: 'درگاه یکپارچه قیمت بازار، منابع، وضعیت اتصال و عیب‌یابی',
           page: const MarketsManagementPage(),
         ),
       ],
@@ -61,7 +58,6 @@ class SignalTradeDashboardPage extends StatelessWidget {
     BuildContext context, {
     required IconData icon,
     required String title,
-    required String subtitle,
     required Widget page,
   }) => Card(
     margin: const EdgeInsets.only(bottom: 14),
@@ -80,14 +76,6 @@ class SignalTradeDashboardPage extends StatelessWidget {
         title,
         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
       ),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 5),
-        child: Text(
-          subtitle,
-          style: const TextStyle(color: Colors.white54, fontSize: 12),
-        ),
-      ),
-      trailing: const Icon(Icons.chevron_left_rounded, color: Colors.white54),
       onTap: () => _openPage(context, page),
     ),
   );
