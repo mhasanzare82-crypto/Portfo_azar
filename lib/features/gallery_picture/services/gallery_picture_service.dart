@@ -68,10 +68,14 @@ class GalleryPictureService {
   Future<void> deleteImage(SafDocumentFile image) => _saf.delete(image.uri);
 
   Future<void> moveImage(SafDocumentFile image, String destinationUri) async {
-    final moved = await _saf.moveTo(image.uri, destinationUri);
-    if (!await _saf.exists(moved.uri)) {
-      throw StateError('انتقال تأیید نشد؛ فایل مبدأ دست‌نخورده باقی مانده است.');
+    // Copy first. The source is deleted only after destination verification.
+    final copied = await _saf.copyTo(image.uri, destinationUri);
+    final verified = await _saf.stat(copied.uri);
+    if (verified == null || verified.isDir ||
+        (image.length > 0 && verified.length != image.length)) {
+      throw StateError('نسخه مقصد کامل تأیید نشد؛ فایل اصلی حذف نشده است.');
     }
+    await _saf.delete(image.uri);
   }
 
   Future<Uint8List?> thumbnail(SafDocumentFile image) =>
