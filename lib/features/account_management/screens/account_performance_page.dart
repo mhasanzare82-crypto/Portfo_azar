@@ -557,11 +557,6 @@ class _ProfitTargetsSectionState extends State<_ProfitTargetsSection> {
     }
   }
 
-  double? _parse(String value) {
-    final parsed = double.tryParse(value.trim().replaceAll(',', '.'));
-    return parsed != null && parsed.isFinite ? parsed : null;
-  }
-
   String _format(double value) =>
       NumberFormatSettings.instance.formatNumber(value);
   String _money(double value) =>
