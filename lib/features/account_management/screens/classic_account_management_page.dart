@@ -4,15 +4,13 @@ import 'account_overview_card.dart';
 import 'markets_management_page.dart';
 import 'settings_page.dart';
 import '../../../features/trade_management/screens/trade_management_page.dart';
+import '../../technical_chart/screens/technical_chart_page.dart';
 
 class ClassicAccountManagementPage extends StatelessWidget {
   const ClassicAccountManagementPage({super.key});
 
   Future<void> _openPage(BuildContext context, Widget page) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => page),
-    );
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
   }
 
   @override
@@ -31,30 +29,19 @@ class ClassicAccountManagementPage extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         const AccountOverviewCard(),
-        _actionCard(
-          context,
-          icon: Icons.account_balance_wallet_outlined,
-          title: 'مدیریت حساب',
-          page: const AccountManagementHubPage(),
-        ),
-        _actionCard(
-          context,
-          icon: Icons.swap_horiz_rounded,
-          title: 'مدیریت معاملات',
-          page: const TradeManagementPage(),
-        ),
-        _actionCard(
-          context,
-          icon: Icons.hub_outlined,
-          title: 'بازارها',
-          page: const MarketsManagementPage(),
-        ),
+        _actionCard(context, icon: Icons.account_balance_wallet_outlined,
+          title: 'مدیریت حساب', page: const AccountManagementHubPage()),
+        _actionCard(context, icon: Icons.swap_horiz_rounded,
+          title: 'مدیریت معاملات', page: const TradeManagementPage()),
+        _actionCard(context, icon: Icons.hub_outlined,
+          title: 'بازارها', page: const MarketsManagementPage()),
+        _actionCard(context, icon: Icons.query_stats_outlined,
+          title: 'چارت تحلیل', page: const TechnicalChartPage()),
       ],
     ),
   );
 
-  Widget _actionCard(
-    BuildContext context, {
+  Widget _actionCard(BuildContext context, {
     required IconData icon,
     required String title,
     required Widget page,

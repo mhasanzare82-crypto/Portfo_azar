@@ -4,15 +4,13 @@ import 'account_overview_card.dart';
 import 'markets_management_page.dart';
 import 'settings_page.dart';
 import '../../../features/trade_management/screens/trade_management_page.dart';
+import '../../technical_chart/screens/technical_chart_page.dart';
 
 class SignalTradeDashboardPage extends StatelessWidget {
   const SignalTradeDashboardPage({super.key});
 
   Future<void> _openPage(BuildContext context, Widget page) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => page),
-    );
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
   }
 
   @override
@@ -32,30 +30,19 @@ class SignalTradeDashboardPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
         const AccountOverviewCard(),
-        _dashboardCard(
-          context,
-          icon: Icons.account_balance_wallet_outlined,
-          title: 'مدیریت حساب',
-          page: const AccountManagementHubPage(),
-        ),
-        _dashboardCard(
-          context,
-          icon: Icons.swap_horiz_rounded,
-          title: 'مدیریت معاملات',
-          page: const TradeManagementPage(),
-        ),
-        _dashboardCard(
-          context,
-          icon: Icons.hub_outlined,
-          title: 'بازارها',
-          page: const MarketsManagementPage(),
-        ),
+        _dashboardCard(context, icon: Icons.account_balance_wallet_outlined,
+          title: 'مدیریت حساب', page: const AccountManagementHubPage()),
+        _dashboardCard(context, icon: Icons.swap_horiz_rounded,
+          title: 'مدیریت معاملات', page: const TradeManagementPage()),
+        _dashboardCard(context, icon: Icons.hub_outlined,
+          title: 'بازارها', page: const MarketsManagementPage()),
+        _dashboardCard(context, icon: Icons.query_stats_outlined,
+          title: 'چارت تحلیل', page: const TechnicalChartPage()),
       ],
     ),
   );
 
-  Widget _dashboardCard(
-    BuildContext context, {
+  Widget _dashboardCard(BuildContext context, {
     required IconData icon,
     required String title,
     required Widget page,
@@ -72,10 +59,8 @@ class SignalTradeDashboardPage extends StatelessWidget {
         ),
         child: Icon(icon, color: const Color(0xFF39C6A5)),
       ),
-      title: Text(
-        title,
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-      ),
+      title: Text(title,
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
       onTap: () => _openPage(context, page),
     ),
   );
