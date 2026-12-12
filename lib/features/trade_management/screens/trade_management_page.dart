@@ -14,13 +14,11 @@ class TradeManagementPage extends StatefulWidget {
   State<TradeManagementPage> createState()=>_TradeManagementPageState();
 }
 
-class _TradeManagementPageState extends State<TradeManagementPage> with SingleTickerProviderStateMixin {
+class _TradeManagementPageState extends State<TradeManagementPage> {
   final _repo=TradeRepository();
-  late final TabController _tabs;
   List<Trade> _open=[],_closed=[];
   bool _loading=true;
-  @override void initState(){super.initState();_tabs=TabController(length:3,vsync:this);_load();}
-  @override void dispose(){_tabs.dispose();super.dispose();}
+  @override void initState(){super.initState();_load();}
   Future<void> _load() async {
     if(mounted)setState(()=>_loading=true);
     try {
@@ -88,15 +86,9 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
   }
 
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('مدیریت معاملات'),bottom:TabBar(controller:_tabs,tabs:const[
-      Tab(text:'نمای کلی',icon:Icon(Icons.dashboard_outlined)),
-      Tab(text:'معاملات باز',icon:Icon(Icons.trending_up)),
-      Tab(text:'تاریخچه',icon:Icon(Icons.history)),
-    ]),actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
+    appBar:AppBar(title:const Text('مدیریت معاملات'),actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
     floatingActionButton:FloatingActionButton.extended(onPressed:_createTrade,icon:const Icon(Icons.add),label:const Text('ثبت معامله')),
-    body:_loading?const Center(child:CircularProgressIndicator()):TabBarView(controller:_tabs,children:[
-      _overview(),_tradeList(_open,isOpen:true),_tradeList(_closed,isOpen:false),
-    ]),
+    body:_loading?const Center(child:CircularProgressIndicator()):_overview(),
   );
 
   Widget _overview()=>RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(16),children:[
@@ -109,7 +101,6 @@ class _TradeManagementPageState extends State<TradeManagementPage> with SingleTi
     ...[..._open,..._closed].take(5).map((t)=>_tradeCard(t,isOpen:t.tradeStatus==TradeStatus.open)),
   ]));
   Widget _metric(String label,String value,IconData icon)=>Card(child:ListTile(leading:Icon(icon),title:Text(label),trailing:Text(value,style:const TextStyle(fontWeight:FontWeight.bold))));
-  Widget _tradeList(List<Trade> trades,{required bool isOpen})=>RefreshIndicator(onRefresh:_load,child:trades.isEmpty?ListView(children:[Padding(padding:const EdgeInsets.all(48),child:Center(child:Text(isOpen?'معامله بازی ثبت نشده است.':'تاریخچه معامله‌ای خالی است.')))]):ListView(padding:const EdgeInsets.all(12),children:trades.map((t)=>_tradeCard(t,isOpen:isOpen)).toList()));
   Widget _tradeCard(Trade t,{required bool isOpen}) {
     final pnl=t.finalPnl;
     return Card(child:ListTile(
