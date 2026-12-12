@@ -8,6 +8,7 @@ on:
       - feature/multi-source-market-data
       - fix/lbank-timestamp-market-feed
       - feature/market-source-diagnostics
+      - feature/account-management-cards
     paths:
       - '.github/workflows/preview-web.yml'
       - 'lib/**'
