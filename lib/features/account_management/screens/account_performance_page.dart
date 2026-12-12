@@ -495,12 +495,8 @@ class _ProfitTargetsSection extends StatefulWidget {
 
 class _ProfitTargetsSectionState extends State<_ProfitTargetsSection> {
   final _repository = ProfitTargetsRepository();
-  final _dailyController = TextEditingController();
-  final _weeklyController = TextEditingController();
-  final _monthlyController = TextEditingController();
   Map<String, double> _summary = {};
   bool _loading = true;
-  bool _saving = false;
   bool _refreshing = false;
   bool _refreshAgain = false;
   Timer? _refreshTimer;
@@ -516,9 +512,6 @@ class _ProfitTargetsSectionState extends State<_ProfitTargetsSection> {
   void dispose() {
     MarketDataService.instance.removeListener(_onMarketDataChanged);
     _refreshTimer?.cancel();
-    _dailyController.dispose();
-    _weeklyController.dispose();
-    _monthlyController.dispose();
     super.dispose();
   }
 
@@ -545,11 +538,6 @@ class _ProfitTargetsSectionState extends State<_ProfitTargetsSection> {
       if (!mounted) return;
       setState(() {
         _summary = data;
-        if (refreshInputs) {
-          _dailyController.text = _format(data['daily_target_percent'] ?? 0);
-          _weeklyController.text = _format(data['weekly_target_percent'] ?? 0);
-          _monthlyController.text = _format(data['monthly_target_percent'] ?? 0);
-        }
         _loading = false;
       });
     } catch (error) {
@@ -566,38 +554,6 @@ class _ProfitTargetsSectionState extends State<_ProfitTargetsSection> {
           () => reload(refreshInputs: false),
         );
       }
-    }
-  }
-
-  Future<void> _save() async {
-    if (_saving) return;
-    final daily = _parse(_dailyController.text);
-    final weekly = _parse(_weeklyController.text);
-    final monthly = _parse(_monthlyController.text);
-    if (daily == null ||
-        weekly == null ||
-        monthly == null ||
-        daily < 0 ||
-        weekly < 0 ||
-        monthly < 0) {
-      _message('درصد هر سه تارگت باید عدد معتبر و غیرمنفی باشد.', true);
-      return;
-    }
-    setState(() => _saving = true);
-    try {
-      await _repository.saveTargets(
-        dailyPercent: daily,
-        weeklyPercent: weekly,
-        monthlyPercent: monthly,
-      );
-      await reload();
-      if (!mounted) return;
-      setState(() => _saving = false);
-      _message('تارگت‌ها با موفقیت ذخیره شدند.');
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      _message('ذخیره تارگت‌ها ناموفق بود: $error', true);
     }
   }
 
@@ -620,18 +576,6 @@ class _ProfitTargetsSectionState extends State<_ProfitTargetsSection> {
         backgroundColor: error ? Colors.red : null,
       ));
   }
-
-  Widget _targetField(TextEditingController controller, String label) =>
-      TextField(
-        controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        textDirection: TextDirection.ltr,
-        decoration: InputDecoration(
-          labelText: label,
-          suffixText: '%',
-          border: const OutlineInputBorder(),
-        ),
-      );
 
   Widget _performance(
     String title,
