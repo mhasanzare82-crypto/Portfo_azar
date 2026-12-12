@@ -17,6 +17,7 @@ on:
       - feature/typography-settings
       - feature/account-management-cards
       - feature/account-performance-unified
+      - technical_chart
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
