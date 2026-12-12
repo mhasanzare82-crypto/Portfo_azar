@@ -1,12 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart';
+
 import '../../../core/market_data/market_data_service.dart';
 import '../../../core/number_formatting/number_format_settings.dart';
 import '../../../core/typography/app_numeric_text.dart';
+import '../../../database/app_database.dart';
+import '../../market/models/market_quote.dart';
+import '../../market/services/market_data_gateway.dart';
 import '../repositories/capital_management_repository.dart';
 
-/// Live account snapshot shared by both dashboard visual modes.
+/// Live account snapshot and a selectable live market ticker shared by dashboards.
 class AccountOverviewCard extends StatefulWidget {
   const AccountOverviewCard({super.key});
 
@@ -15,26 +20,65 @@ class AccountOverviewCard extends StatefulWidget {
 }
 
 class _AccountOverviewCardState extends State<AccountOverviewCard> {
+  static const _selectedSymbolSetting = 'dashboard_price_symbol';
+
   final _repository = CapitalManagementRepository();
+  final _gateway = MarketDataGateway.instance;
+  final _symbolSearch = TextEditingController();
+
   Map<String, Object?> _summary = {};
   bool _loading = true;
   String? _error;
   bool _refreshing = false;
   bool _refreshAgain = false;
+  bool _marketReady = false;
+  String _selectedSymbol = 'BTCUSDT';
   Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
     MarketDataService.instance.addListener(_onMarketDataChanged);
+    _gateway.addListener(_onGatewayChanged);
     _load();
+    _initializeMarketTicker();
   }
 
   @override
   void dispose() {
     MarketDataService.instance.removeListener(_onMarketDataChanged);
+    _gateway.removeListener(_onGatewayChanged);
     _refreshTimer?.cancel();
+    _symbolSearch.dispose();
     super.dispose();
+  }
+
+  Future<void> _initializeMarketTicker() async {
+    try {
+      final db = await AppDatabase.instance.database;
+      final rows = await db.query(
+        'app_settings',
+        columns: ['setting_value'],
+        where: 'setting_key = ?',
+        whereArgs: const [_selectedSymbolSetting],
+        limit: 1,
+      );
+      final saved = rows.isEmpty
+          ? null
+          : rows.first['setting_value']?.toString().trim().toUpperCase();
+      if (saved != null && saved.isNotEmpty && mounted) {
+        setState(() => _selectedSymbol = saved);
+      }
+      await _gateway.initialize(startPolling: true);
+    } catch (_) {
+      // The account overview remains usable even if market initialization fails.
+    } finally {
+      if (mounted) setState(() => _marketReady = true);
+    }
+  }
+
+  void _onGatewayChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onMarketDataChanged() {
@@ -91,13 +135,206 @@ class _AccountOverviewCardState extends State<AccountOverviewCard> {
       (_summary[key] as num?)?.toDouble() ?? 0;
 
   String _money(double value) =>
-      NumberFormatSettings.instance.formatDollar(value);
+      '${NumberFormatSettings.instance.formatNumber(value, decimals: 2)} $';
 
   bool get _pricesComplete => _summary['price_fresh'] == true;
   int get _openCount =>
       (_summary['open_trade_count'] as num?)?.toInt() ?? 0;
   int get _closedCount =>
       (_summary['closed_trade_count'] as num?)?.toInt() ?? 0;
+
+  MarketQuote? get _selectedQuote {
+    final normalized = _selectedSymbol.trim().toUpperCase().replaceAll('/', '').replaceAll('-', '');
+    final matches = _gateway.allQuotes.where((quote) =>
+        quote.symbol.toUpperCase().replaceAll('/', '').replaceAll('-', '') == normalized &&
+        quote.price > 0 && quote.price.isFinite).toList();
+    if (matches.isEmpty) return null;
+    matches.sort((a, b) {
+      if (a.providerId == 'lbank' && b.providerId != 'lbank') return -1;
+      if (b.providerId == 'lbank' && a.providerId != 'lbank') return 1;
+      return b.receivedAt.compareTo(a.receivedAt);
+    });
+    return matches.first;
+  }
+
+  List<MarketQuote> get _availableSymbols {
+    final bySymbol = <String, MarketQuote>{};
+    for (final quote in _gateway.allQuotes) {
+      if (quote.price <= 0 || !quote.price.isFinite) continue;
+      final old = bySymbol[quote.symbol];
+      if (old == null || (quote.providerId == 'lbank' && old.providerId != 'lbank')) {
+        bySymbol[quote.symbol] = quote;
+      }
+    }
+    final result = bySymbol.values.toList()
+      ..sort((a, b) => a.symbol.compareTo(b.symbol));
+    return result;
+  }
+
+  String _tickerPrice(MarketQuote quote) {
+    final decimals = quote.price >= 1000 ? 2 : quote.price >= 1 ? 4 : quote.price >= 0.01 ? 6 : 8;
+    return NumberFormatSettings.instance.formatNumber(quote.price, decimals: decimals);
+  }
+
+  Future<void> _selectSymbol(String symbol) async {
+    final normalized = symbol.trim().toUpperCase();
+    if (normalized.isEmpty) return;
+    setState(() => _selectedSymbol = normalized);
+    try {
+      final db = await AppDatabase.instance.database;
+      await db.insert(
+        'app_settings',
+        {'setting_key': _selectedSymbolSetting, 'setting_value': normalized},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } catch (_) {
+      // Keep the in-memory selection if local preference persistence fails.
+    }
+  }
+
+  Future<void> _openSymbolPicker() async {
+    _symbolSearch.clear();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          final query = _symbolSearch.text.trim().toUpperCase();
+          final symbols = _availableSymbols.where((quote) =>
+              quote.symbol.contains(query) ||
+              quote.baseAsset.contains(query) ||
+              quote.quoteAsset.contains(query)).take(250).toList();
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                16, 8, 16, MediaQuery.of(context).viewInsets.bottom + 16,
+              ),
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * 0.72,
+                child: Column(
+                  children: [
+                    const Text(
+                      'انتخاب نماد قیمت لحظه‌ای',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _symbolSearch,
+                      autofocus: true,
+                      onChanged: (_) => setSheetState(() {}),
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'جست‌وجوی نماد؛ مانند BTCUSDT',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: symbols.isEmpty
+                          ? Center(
+                              child: Text(_marketReady
+                                  ? 'نمادی با این عبارت در قیمت‌های دریافتی پیدا نشد.'
+                                  : 'در حال دریافت فهرست نمادها...'),
+                            )
+                          : ListView.separated(
+                              itemCount: symbols.length,
+                              separatorBuilder: (_, __) => const Divider(height: 1),
+                              itemBuilder: (context, index) {
+                                final quote = symbols[index];
+                                return ListTile(
+                                  dense: true,
+                                  title: Text(quote.symbol),
+                                  subtitle: Text(quote.providerName),
+                                  trailing: Text(_tickerPrice(quote)),
+                                  onTap: () {
+                                    Navigator.pop(sheetContext);
+                                    _selectSymbol(quote.symbol);
+                                  },
+                                );
+                              },
+                            ),
+                    ),
+                    if (_gateway.isRefreshing)
+                      const LinearProgressIndicator(),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _liveTicker() {
+    final quote = _selectedQuote;
+    return Semantics(
+      button: true,
+      label: 'انتخاب نماد قیمت لحظه‌ای، $_selectedSymbol',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: _openSymbolPicker,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 112, maxWidth: 160),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.expand_more, size: 14, color: Colors.green),
+                    Flexible(
+                      child: Text(
+                        _selectedSymbol,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.green,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    quote == null ? '—' : _tickerPrice(quote),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [],
+                        ),
+                  ),
+                ),
+                if (quote != null)
+                  Text(
+                    quote.providerName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 9,
+                        ),
+                  )
+                else
+                  Text(
+                    _marketReady ? 'قیمت در دسترس نیست' : 'در حال اتصال',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 9),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _metric(String label, String value, {Color? color}) => Expanded(
         child: Padding(
@@ -141,17 +378,25 @@ class _AccountOverviewCardState extends State<AccountOverviewCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Icon(Icons.account_balance_outlined),
-                const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    'نمای کلی حساب',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.account_balance_outlined),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'نمای کلی حساب',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                         ),
+                      ),
+                    ],
                   ),
                 ),
+                _liveTicker(),
                 IconButton(
                   tooltip: 'به‌روزرسانی نمای کلی',
                   visualDensity: VisualDensity.compact,
