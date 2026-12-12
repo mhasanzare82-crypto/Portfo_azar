@@ -203,10 +203,6 @@ class _AccountOverviewCardState extends State<AccountOverviewCard> {
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setSheetState) {
           final query = _symbolSearch.text.trim().toUpperCase();
-          final symbols = _availableSymbols.where((quote) =>
-              quote.symbol.contains(query) ||
-              quote.baseAsset.contains(query) ||
-              quote.quoteAsset.contains(query)).take(250).toList();
           return SafeArea(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
@@ -234,33 +230,44 @@ class _AccountOverviewCardState extends State<AccountOverviewCard> {
                     const SizedBox(height: 8),
                     AnimatedBuilder(
                       animation: _gateway,
-                      builder: (context, _) => Expanded(
-                      child: _availableSymbols.where((quote) => quote.symbol.contains(query) || quote.baseAsset.contains(query) || quote.quoteAsset.contains(query)).take(250).isEmpty
-                          ? Center(
-                              child: Text(_marketReady
-                                  ? 'نمادی با این عبارت در قیمت‌های دریافتی پیدا نشد.'
-                                  : 'در حال دریافت فهرست نمادها...'),
-                            )
-                          : ListView.separated(
-                              itemCount: symbols.length,
-                              separatorBuilder: (_, __) => const Divider(height: 1),
-                              itemBuilder: (context, index) {
-                                final quote = symbols[index];
-                                return ListTile(
-                                  dense: true,
-                                  title: Text(quote.symbol),
-                                  subtitle: Text(quote.providerName),
-                                  trailing: Text(_tickerPrice(quote)),
-                                  onTap: () {
-                                    Navigator.pop(sheetContext);
-                                    _selectSymbol(quote.symbol);
+                      builder: (context, _) {
+                        final symbols = _availableSymbols.where((quote) =>
+                            quote.symbol.contains(query) ||
+                            quote.baseAsset.contains(query) ||
+                            quote.quoteAsset.contains(query)).take(250).toList();
+                        return Expanded(
+                          child: symbols.isEmpty
+                              ? Center(
+                                  child: Text(_gateway.isRefreshing || !_marketReady
+                                      ? 'در حال دریافت فهرست نمادها...'
+                                      : 'نمادی با این عبارت در قیمت‌های دریافتی پیدا نشد.'),
+                                )
+                              : ListView.separated(
+                                  itemCount: symbols.length,
+                                  separatorBuilder: (_, __) => const Divider(height: 1),
+                                  itemBuilder: (context, index) {
+                                    final quote = symbols[index];
+                                    return ListTile(
+                                      dense: true,
+                                      title: Text(quote.symbol),
+                                      subtitle: Text(quote.providerName),
+                                      trailing: Text(_tickerPrice(quote)),
+                                      onTap: () {
+                                        Navigator.pop(sheetContext);
+                                        _selectSymbol(quote.symbol);
+                                      },
+                                    );
                                   },
-                                );
-                              },
-                            ),
+                                ),
+                        );
+                      },
                     ),
-                    if (_gateway.isRefreshing)
-                      const LinearProgressIndicator(),
+                    AnimatedBuilder(
+                      animation: _gateway,
+                      builder: (context, _) => _gateway.isRefreshing
+                          ? const LinearProgressIndicator()
+                          : const SizedBox.shrink(),
+                    ),
                   ],
                 ),
               ),
