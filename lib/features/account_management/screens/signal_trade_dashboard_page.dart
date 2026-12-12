@@ -5,6 +5,7 @@ import 'markets_management_page.dart';
 import 'settings_page.dart';
 import '../../../features/trade_management/screens/trade_management_page.dart';
 import '../../technical_chart/screens/technical_chart_page.dart';
+import '../../lbankchartfutures/screens/lbank_chart_futures_page.dart';
 
 class SignalTradeDashboardPage extends StatelessWidget {
   const SignalTradeDashboardPage({super.key});
@@ -30,6 +31,8 @@ class SignalTradeDashboardPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
         const AccountOverviewCard(),
+        _dashboardCard(context, icon: Icons.candlestick_chart_outlined,
+          title: 'چارت LBank', page: const LBankChartFuturesPage()),
         _dashboardCard(context, icon: Icons.account_balance_wallet_outlined,
           title: 'مدیریت حساب', page: const AccountManagementHubPage()),
         _dashboardCard(context, icon: Icons.swap_horiz_rounded,
