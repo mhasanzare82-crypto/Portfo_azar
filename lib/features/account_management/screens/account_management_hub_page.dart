@@ -6,7 +6,7 @@ import 'capital_management_page.dart';
 import 'profit_loss_page.dart';
 import 'profit_targets_page.dart';
 
-/// All account, capital, profit/loss and target features are reachable here.
+/// Account performance groups the initial balance, capital and target controls.
 class AccountManagementHubPage extends StatefulWidget {
   const AccountManagementHubPage({super.key});
 
@@ -107,6 +107,77 @@ class _AccountManagementHubPageState extends State<AccountManagementHubPage> {
     if (mounted) await _reload();
   }
 
+  Widget _performanceSection({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+    leading: Icon(icon),
+    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+    subtitle: Text(subtitle),
+    trailing: const Icon(Icons.chevron_left_rounded),
+    onTap: onTap,
+  );
+
+  Widget _accountPerformanceCard() => Card(
+    clipBehavior: Clip.antiAlias,
+    child: ExpansionTile(
+      initiallyExpanded: true,
+      leading: const CircleAvatar(
+        child: Icon(Icons.monitor_heart_outlined),
+      ),
+      title: const Text(
+        'عملکرد حساب',
+        style: TextStyle(fontWeight: FontWeight.w700),
+      ),
+      subtitle: const Text(
+        'سرمایه اولیه، مدیریت سرمایه و تارگت‌های سود',
+      ),
+      children: [
+        const Divider(height: 1),
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          leading: const Icon(Icons.account_balance_outlined),
+          title: const Text(
+            'سرمایه اولیه حساب',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: const Text('موجودی مبنای محاسبات حساب'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppNumericText(
+                NumberFormatSettings.instance
+                    .formatDollar(_settings['initial_balance'] ?? 0),
+              ),
+              IconButton(
+                tooltip: 'ویرایش سرمایه اولیه',
+                onPressed: _editInitialBalance,
+                icon: const Icon(Icons.edit_outlined),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        _performanceSection(
+          icon: Icons.account_balance_wallet_outlined,
+          title: 'مدیریت سرمایه',
+          subtitle: 'سرمایه فعلی، سود تحقق‌یافته، سود شناور و وضعیت قیمت‌ها',
+          onTap: () => _openPage(const CapitalManagementPage()),
+        ),
+        const Divider(height: 1),
+        _performanceSection(
+          icon: Icons.flag_outlined,
+          title: 'مدیریت تارگت‌های سود',
+          subtitle: 'تنظیم و پیگیری اهداف روزانه، هفتگی و ماهانه',
+          onTap: () => _openPage(const ProfitTargetsPage()),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -127,42 +198,13 @@ class _AccountManagementHubPageState extends State<AccountManagementHubPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
-                Card(
-                  child: ListTile(
-                    title: const Text('سرمایه اولیه حساب'),
-                    subtitle: const Text('موجودی مبنای محاسبات حساب'),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppNumericText(NumberFormatSettings.instance
-                            .formatDollar(_settings['initial_balance'] ?? 0)),
-                        IconButton(
-                          tooltip: 'ویرایش سرمایه اولیه',
-                          onPressed: _editInitialBalance,
-                          icon: const Icon(Icons.edit_outlined),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                _accountPerformanceCard(),
                 const SizedBox(height: 12),
-                _actionCard(
-                  icon: Icons.account_balance_wallet_outlined,
-                  title: 'مدیریت سرمایه',
-                  subtitle: 'سرمایه فعلی، سود تحقق‌یافته، سود شناور و وضعیت قیمت‌ها',
-                  onTap: () => _openPage(const CapitalManagementPage()),
-                ),
                 _actionCard(
                   icon: Icons.analytics_outlined,
                   title: 'گزارش سود و زیان',
                   subtitle: 'عملکرد روزانه، هفتگی، ماهانه و کل حساب',
                   onTap: () => _openPage(const ProfitLossPage()),
-                ),
-                _actionCard(
-                  icon: Icons.flag_outlined,
-                  title: 'تارگت‌های سود',
-                  subtitle: 'تنظیم و پیگیری اهداف روزانه، هفتگی و ماهانه',
-                  onTap: () => _openPage(const ProfitTargetsPage()),
                 ),
               ],
             ),
