@@ -493,8 +493,6 @@ class _AccountOverviewCardState extends State<AccountOverviewCard> {
       ),
     );
   }
-}
-;
 
   bool get _pricesComplete => _summary['price_fresh'] == true;
   int get _openCount =>
@@ -716,10 +714,11 @@ class _AccountOverviewCardState extends State<AccountOverviewCard> {
               const SizedBox(height: 5),
               AppNumericText(
                 value,
-                textDirection: value.endsWith(' 
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                ),
+textDirection: value.endsWith(' $') ? TextDirection.ltr : null,
+style: TextStyle(
+  fontWeight: FontWeight.w700,
+  color: color,
+),
               ),
             ],
           ),
