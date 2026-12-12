@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'account_management_hub_page.dart';
 import 'account_overview_card.dart';
+import '../../lbankchartfutures/screens/lbank_chart_futures_page.dart';
 import 'markets_management_page.dart';
 import 'settings_page.dart';
 import '../../../features/trade_management/screens/trade_management_page.dart';
@@ -32,6 +33,12 @@ class SignalTradeDashboardPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
         const AccountOverviewCard(),
+        _dashboardCard(
+          context,
+          icon: Icons.candlestick_chart_outlined,
+          title: 'چارت LBank',
+          page: const LBankChartFuturesPage(),
+        ),
         _dashboardCard(
           context,
           icon: Icons.account_balance_wallet_outlined,
