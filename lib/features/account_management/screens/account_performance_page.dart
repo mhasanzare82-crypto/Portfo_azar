@@ -54,57 +54,150 @@ class _AccountPerformancePageState extends State<AccountPerformancePage> {
     ));
   }
 
-  Future<void> _editInitialBalance() async {
-    final controller = TextEditingController(
+  Future<void> _editAccountSettings() async {
+    Map<String, double> targets;
+    try {
+      targets = await ProfitTargetsRepository().getSummary();
+    } catch (error) {
+      _message('بارگذاری مقادیر تارگت‌ها ناموفق بود: $error', true);
+      return;
+    }
+
+    final initialController = TextEditingController(
       text: (_settings['initial_balance'] ?? 0).toString(),
     );
-    final saved = await showDialog<bool>(
+    final dailyController = TextEditingController(
+      text: (targets['daily_target_percent'] ?? 0).toString(),
+    );
+    final weeklyController = TextEditingController(
+      text: (targets['weekly_target_percent'] ?? 0).toString(),
+    );
+    final monthlyController = TextEditingController(
+      text: (targets['monthly_target_percent'] ?? 0).toString(),
+    );
+
+    double? parse(String value) {
+      final result = double.tryParse(value.trim().replaceAll(',', '.'));
+      return result != null && result.isFinite && result >= 0 ? result : null;
+    }
+
+    final values = await showDialog<Map<String, double>>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('سرمایه اولیه حساب'),
-        content: TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textDirection: TextDirection.ltr,
-          decoration: const InputDecoration(labelText: 'سرمایه اولیه (دلار)'),
+        title: const Text('تنظیم سرمایه و تارگت‌های سود'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: initialController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(
+                  labelText: 'سرمایه اولیه حساب (دلار)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: dailyController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(
+                  labelText: 'تارگت سود روزانه',
+                  suffixText: '%',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: weeklyController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(
+                  labelText: 'تارگت سود هفتگی',
+                  suffixText: '%',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: monthlyController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(
+                  labelText: 'تارگت سود ماهانه',
+                  suffixText: '%',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('انصراف'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
+            onPressed: () {
+              final initial = parse(initialController.text);
+              final daily = parse(dailyController.text);
+              final weekly = parse(weeklyController.text);
+              final monthly = parse(monthlyController.text);
+              if (initial == null ||
+                  daily == null ||
+                  weekly == null ||
+                  monthly == null) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'همه مقادیر باید عدد معتبر و غیرمنفی باشند.',
+                    ),
+                  ),
+                );
+                return;
+              }
+              Navigator.pop(dialogContext, {
+                'initial_balance': initial,
+                'daily_target_percent': daily,
+                'weekly_target_percent': weekly,
+                'monthly_target_percent': monthly,
+              });
+            },
             child: const Text('ذخیره'),
           ),
         ],
       ),
     );
 
-    if (saved == true) {
-      try {
-        final value = double.tryParse(
-          controller.text.trim().replaceAll(',', '.'),
-        );
-        if (value == null || !value.isFinite || value < 0) {
-          throw const FormatException(
-            'سرمایه اولیه باید عدد معتبر و غیرمنفی باشد.',
-          );
-        }
-        await _accounts.saveAccountSettings(
-          initialBalance: value,
-          dailyTargetAmount: _settings['daily_target_amount'] ?? 0,
-          weeklyTargetAmount: _settings['weekly_target_amount'] ?? 0,
-          monthlyTargetAmount: _settings['monthly_target_amount'] ?? 0,
-        );
-        await _loadAccountSettings();
-        await _targetsKey.currentState?.reload();
-        await _capitalKey.currentState?.reload();
-      } catch (error) {
-        _message('ذخیره سرمایه اولیه ناموفق بود: $error', true);
-      }
+    initialController.dispose();
+    dailyController.dispose();
+    weeklyController.dispose();
+    monthlyController.dispose();
+
+    if (values == null) return;
+    try {
+      await _accounts.saveAccountSettings(
+        initialBalance: values['initial_balance']!,
+        dailyTargetAmount: _settings['daily_target_amount'] ?? 0,
+        weeklyTargetAmount: _settings['weekly_target_amount'] ?? 0,
+        monthlyTargetAmount: _settings['monthly_target_amount'] ?? 0,
+      );
+      await ProfitTargetsRepository().saveTargets(
+        dailyPercent: values['daily_target_percent']!,
+        weeklyPercent: values['weekly_target_percent']!,
+        monthlyPercent: values['monthly_target_percent']!,
+      );
+      await _refreshAll();
+      _message('سرمایه اولیه و تارگت‌ها با موفقیت ذخیره شدند.');
+    } catch (error) {
+      _message('ذخیره تنظیمات ناموفق بود: $error', true);
     }
-    controller.dispose();
   }
 
   Future<void> _refreshAll() async {
@@ -136,28 +229,17 @@ class _AccountPerformancePageState extends State<AccountPerformancePage> {
                     Card(
                       child: ListTile(
                         leading: const CircleAvatar(
-                          child: Icon(Icons.account_balance_outlined),
+                          child: Icon(Icons.tune_rounded),
                         ),
                         title: const Text(
-                          'سرمایه اولیه حساب',
+                          'تنظیم سرمایه و تارگت‌های سود',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        subtitle: const Text('موجودی مبنای محاسبات حساب'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AppNumericText(
-                              NumberFormatSettings.instance.formatDollar(
-                                _settings['initial_balance'] ?? 0,
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'ویرایش سرمایه اولیه',
-                              onPressed: _editInitialBalance,
-                              icon: const Icon(Icons.edit_outlined),
-                            ),
-                          ],
+                        subtitle: Text(
+                          'سرمایه اولیه: ${NumberFormatSettings.instance.formatDollar(_settings['initial_balance'] ?? 0)}  •  برای ویرایش مقادیر انتخاب کنید',
                         ),
+                        trailing: const Icon(Icons.edit_outlined),
+                        onTap: _editAccountSettings,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -629,24 +711,6 @@ class _ProfitTargetsSectionState extends State<_ProfitTargetsSection> {
         Text(
           'درصد هر تارگت نسبت به سرمایه اولیه محاسبه می‌شود. سود تحقق‌یافته معاملات بسته و سود/زیان شناور معاملات باز در عملکرد لحاظ می‌شود.',
           style: Theme.of(context).textTheme.bodySmall,
-        ),
-        const SizedBox(height: 16),
-        _targetField(_dailyController, 'تارگت روزانه'),
-        const SizedBox(height: 12),
-        _targetField(_weeklyController, 'تارگت هفتگی'),
-        const SizedBox(height: 12),
-        _targetField(_monthlyController, 'تارگت ماهانه'),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: _saving ? null : _save,
-          icon: _saving
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.save_outlined),
-          label: Text(_saving ? 'در حال ذخیره...' : 'ذخیره تارگت‌ها'),
         ),
         const SizedBox(height: 24),
         Text(
