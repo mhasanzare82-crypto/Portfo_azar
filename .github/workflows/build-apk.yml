@@ -16,6 +16,7 @@ on:
       - feature/trade-profit-targets-standalone
       - feature/typography-settings
       - feature/account-management-cards
+      - feature/account-performance-unified
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
