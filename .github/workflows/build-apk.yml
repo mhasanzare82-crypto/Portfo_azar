@@ -18,6 +18,7 @@ on:
       - feature/account-management-cards
       - feature/account-performance-unified
       - technical_chart
+      - feature/lbankchartfutures
     paths:
       - '.github/workflows/build-apk.yml'
       - 'lib/**'
@@ -121,7 +122,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Portfo-jadid-lbank-price-apk-v2
+          name: Portfo-jadid-lbankchartfutures-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
